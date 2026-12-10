@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#11161d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Registro">
+<title>Registro</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icono-180.png">
+<link rel="stylesheet" href="/colores.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/tema.js"></script>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-pesa" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plato" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 3v5M2.5 3v3.5a1.5 1.5 0 0 0 3 0V3M20 3c-1.5 1-2 3-2 5h2V3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grafica" viewBox="0 0 24 24"><path d="M4 19h16M5 15l4-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-flecha-izq" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flecha-der" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="cabecera">
+  <h1 id="titulo">Gym</h1>
+  <button type="button" id="red" class="red" data-estado="cargando" aria-live="polite">
+    <span class="punto"></span><span id="red-texto">Cargando…</span>
+  </button>
+</header>
+
+<main id="principal">
+
+  <!-- Desde fuera entra sólo un teléfono dado de alta en el hub (puerta.py). -->
+  <div id="puerta" class="tarjeta aviso-puerta" role="status" hidden>
+    <p id="puerta-texto"></p>
+    <p class="nota">Lo que registres se queda en el teléfono y se envía solo cuando vuelva a entrar.</p>
+  </div>
+
+  <!-- ── Gym ─────────────────────────────────────────────────────────── -->
+  <section id="vista-gym" class="vista" data-titulo="Gym">
+    <div id="rutinas" class="rutinas desliza" aria-label="Rutinas" hidden></div>
+    <div id="rutina-activa" class="tarjeta rutina-activa" hidden></div>
+    <div id="hoy-gym" class="tarjeta resumen" hidden></div>
+    <div class="buscador">
+      <input id="buscar" type="search" placeholder="Buscar máquina" autocomplete="off" enterkeyhint="search">
+    </div>
+    <div id="grupos" class="chips desliza" role="tablist" aria-label="Grupo muscular"></div>
+    <ul id="maquinas" class="lista-maquinas"></ul>
+    <div id="sin-maquinas" class="vacio" hidden>
+      <p><b>Aún no hay máquinas.</b></p>
+      <p>Elige del catálogo las que usas, pega tu lista o sube las fotos que ya tienes, y las doy de alta de una vez.</p>
+      <button type="button" class="cta" data-abrir-alta>Dar de alta mis máquinas</button>
+      <button type="button" class="enlace centrada-sola" data-nueva-maquina>o crear una sola</button>
+    </div>
+    <div class="fila-botones" id="botones-maquinas">
+      <button type="button" class="boton" id="nueva-maquina"><svg class="ico"><use href="#i-mas"/></svg>Máquina</button>
+      <button type="button" class="boton" data-abrir-alta><svg class="ico"><use href="#i-lista"/></svg>Varias</button>
+    </div>
+  </section>
+
+  <!-- ── Comida ──────────────────────────────────────────────────────── -->
+  <section id="vista-comida" class="vista" data-titulo="Comida" hidden>
+    <div class="dia-nav">
+      <button type="button" class="icono-boton" id="dia-antes" aria-label="Día anterior"><svg class="ico"><use href="#i-flecha-izq"/></svg></button>
+      <button type="button" class="dia-actual" id="dia-hoy">Hoy</button>
+      <button type="button" class="icono-boton" id="dia-despues" aria-label="Día siguiente"><svg class="ico"><use href="#i-flecha-der"/></svg></button>
+    </div>
+
+    <!-- El plan de su nutriólogo: lo que toca este día, a un toque. -->
+    <div id="bloque-plan" class="bloque-plan">
+      <div class="seccion-fila">
+        <h2 class="seccion" id="plan-titulo">Tu plan</h2>
+        <button type="button" class="enlace" id="plan-que-como" hidden>¿Qué como ahora?</button>
+      </div>
+      <div id="plan-respuesta" class="tarjeta plan-respuesta" hidden></div>
+      <div id="plan-tiempos" class="plan-tiempos"></div>
+      <div id="plan-cuenta" class="tarjeta plan-cuenta" hidden></div>
+      <div id="sin-plan" class="tarjeta" hidden>
+        <p class="nota">¿Tienes un plan de tu nutriólogo? Súbelo (PDF, foto o texto) y aquí verás lo que toca cada día, lo marcas de un toque y al final del día sabes cuánto te apartaste. No lo cambio: es su plan.</p>
+        <button type="button" class="boton ancho" data-subir-plan>Subir mi plan</button>
+      </div>
+    </div>
+
+    <!-- Lo que se come casi igual, arriba y a un toque. -->
+    <div id="bloque-platillos" class="bloque-platillos">
+      <div class="seccion-fila">
+        <h2 class="seccion">Platillos</h2>
+        <button type="button" class="enlace" id="nuevo-platillo"><svg class="ico"><use href="#i-mas"/></svg>Nuevo</button>
+      </div>
+      <div id="platillos" class="platillos"></div>
+      <div id="sin-platillos" class="tarjeta" hidden>
+        <p class="nota">Lo que comes casi igual —tu desayuno de siempre—: lo pesas una vez, lo guardas y después lo registras de un toque, también sin red.</p>
+        <button type="button" class="boton ancho" data-nuevo-platillo><svg class="ico"><use href="#i-mas"/></svg>Crear un platillo</button>
+      </div>
+    </div>
+
+    <!-- Lo que se añade a veces a una comida y en cantidad que cambia. -->
+    <div id="bloque-complementos" class="bloque-platillos">
+      <div class="seccion-fila">
+        <h2 class="seccion">Complementos</h2>
+        <button type="button" class="enlace" id="nuevo-complemento"><svg class="ico"><use href="#i-mas"/></svg>Nuevo</button>
+      </div>
+      <div id="complementos" class="complementos"></div>
+      <div id="sin-complementos" class="tarjeta" hidden>
+        <p class="nota">Lo que a veces añades y no siempre igual —tortillas, un refresco, pan—: lo apuntas una vez y luego lo sumas a la comida que toca, o aparte, con su hora.</p>
+        <button type="button" class="boton ancho" data-nuevo-complemento><svg class="ico"><use href="#i-mas"/></svg>Crear un complemento</button>
+      </div>
+    </div>
+
+    <div id="totales" class="tarjeta totales"></div>
+
+    <form id="captura" class="tarjeta captura" autocomplete="off">
+      <div class="fila-etiqueta">
+        <label for="c-texto" class="etiqueta">¿Qué comiste?</label>
+        <button type="button" class="enlace" id="c-a-mano"><svg class="ico"><use href="#i-lapiz"/></svg>A mano</button>
+      </div>
+      <textarea id="c-texto" rows="2" placeholder="2 huevos revueltos y una tortilla de maíz" enterkeyhint="done"></textarea>
+      <div id="c-foto-vista" class="foto-vista" hidden>
+        <img id="c-foto-img" alt="Foto de la comida">
+        <button type="button" class="icono-boton quitar" id="c-foto-quitar" aria-label="Quitar foto"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+      </div>
+      <div id="c-momentos" class="chips segmentado momentos" role="radiogroup" aria-label="Momento"></div>
+      <div class="fila-botones">
+        <label class="boton foto-boton"><svg class="ico"><use href="#i-camara"/></svg>Foto
+          <input id="c-foto" type="file" accept="image/*" capture="environment" hidden></label>
+        <button type="submit" class="cta crece" id="c-estimar">Estimar</button>
+      </div>
+      <p id="c-estado" class="nota" hidden></p>
+      <button type="button" class="boton ancho" id="c-sin-esperar" hidden>Guardar sin esperar</button>
+    </form>
+
+    <div id="resultado" class="tarjeta resultado" hidden></div>
+
+    <div id="bloque-frecuentes" hidden>
+      <h2 class="seccion">Repetir de un toque</h2>
+      <div id="frecuentes" class="frecuentes"></div>
+    </div>
+
+    <h2 class="seccion" id="titulo-comidas">Hoy</h2>
+    <ul id="comidas" class="lista-comidas"></ul>
+    <p id="sin-comidas" class="vacio-corto" hidden>Nada registrado este día.</p>
+    <div id="series-dia" class="tarjeta series-dia" hidden></div>
+
+    <!-- Historial: los días anteriores, también sin red. -->
+    <div id="bloque-historial" hidden>
+      <h2 class="seccion">Días anteriores</h2>
+      <ul id="historial-dias" class="historial-dias"></ul>
+      <button type="button" class="enlace" id="historial-mas" hidden>Ver más días</button>
+    </div>
+  </section>
+
+  <!-- ── Progreso ────────────────────────────────────────────────────── -->
+  <section id="vista-progreso" class="vista" data-titulo="Progreso" hidden>
+    <div id="semana" class="tarjeta semana"></div>
+    <h2 class="seccion">Por máquina</h2>
+    <ul id="progreso-lista" class="lista-maquinas"></ul>
+  </section>
+
+  <!-- ── Ajustes ─────────────────────────────────────────────────────── -->
+  <section id="vista-ajustes" class="vista" data-titulo="Ajustes" hidden>
+    <form id="objetivos" class="tarjeta">
+      <h2 class="seccion-tarjeta">Objetivo diario</h2>
+      <p class="nota">Vacío = sin objetivo. Sólo sirve de referencia en Comida.</p>
+      <div class="rejilla-2">
+        <label class="campo">Calorías<input name="objetivo_kcal" inputmode="numeric" placeholder="kcal"></label>
+        <label class="campo">Proteína<input name="objetivo_proteina" inputmode="numeric" placeholder="g"></label>
+        <label class="campo">Carbohidratos<input name="objetivo_carbohidratos" inputmode="numeric" placeholder="g"></label>
+        <label class="campo">Grasa<input name="objetivo_grasa" inputmode="numeric" placeholder="g"></label>
+      </div>
+      <button type="submit" class="cta">Guardar objetivo</button>
+    </form>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Descanso entre series</h2>
+      <div id="descansos" class="chips segmentado"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Máquinas</h2>
+      <div class="fila-botones">
+        <button type="button" class="boton" data-abrir-alta>Alta de varias</button>
+        <button type="button" class="boton" id="ver-archivadas">Archivadas</button>
+      </div>
+      <ul id="archivadas" class="lista-simple" hidden></ul>
+      <button type="button" class="enlace" data-creditos>Créditos de las imágenes del catálogo</button>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Plan de alimentación</h2>
+      <div id="ajustes-plan"></div>
+      <button type="button" class="boton" data-subir-plan>Subir un plan</button>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Colores</h2>
+      <p class="nota">«Los del hub» siguen el juego que elegiste en el hub. Lo que elijas aquí vale sólo en este teléfono.</p>
+      <div id="temas" class="chips"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Sin cobertura</h2>
+      <p id="sync-estado" class="nota"></p>
+      <ul id="apartadas" class="lista-simple"></ul>
+      <button type="button" class="boton" id="sincronizar">Sincronizar ahora</button>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">Tus datos</h2>
+      <p id="datos-estado" class="nota"></p>
+      <a class="boton" href="/api/exportar" download>Descargar todo (JSON)</a>
+    </div>
+
+    <div class="tarjeta">
+      <h2 class="seccion-tarjeta">En el teléfono</h2>
+      <p class="nota">iPhone: Safari → Compartir → «Añadir a pantalla de inicio».<br>
+        Android: Chrome → menú ⋮ → «Instalar app».</p>
+      <button type="button" class="boton" id="instalar" hidden>Instalar</button>
+      <p id="version" class="nota tenue"></p>
+    </div>
+  </section>
+</main>
+
+<div id="descanso" class="descanso" hidden>
+  <svg class="ico"><use href="#i-reloj"/></svg>
+  <span class="descanso-texto"><span id="descanso-etq">Descanso</span> <b id="descanso-reloj">1:30</b></span>
+  <button type="button" class="mini" data-descanso="-15">−15</button>
+  <button type="button" class="mini" data-descanso="15">+15</button>
+  <button type="button" class="mini fuerte" id="descanso-fin">Listo</button>
+</div>
+
+<div id="aviso" class="aviso" role="status" hidden>
+  <span id="aviso-texto"></span>
+  <button type="button" id="aviso-accion" class="aviso-accion" hidden></button>
+</div>
+
+<nav class="pestanas" aria-label="Secciones">
+  <button type="button" class="pestana activa" data-vista="gym"><svg class="ico"><use href="#i-pesa"/></svg>Gym</button>
+  <button type="button" class="pestana" data-vista="comida"><svg class="ico"><use href="#i-plato"/></svg>Comida</button>
+  <button type="button" class="pestana" data-vista="progreso"><svg class="ico"><use href="#i-grafica"/></svg>Progreso</button>
+  <button type="button" class="pestana" data-vista="ajustes"><svg class="ico"><use href="#i-ajustes"/></svg>Ajustes</button>
+</nav>
+
+<!-- ── Registrar una serie ─────────────────────────────────────────────── -->
+<dialog id="hoja-serie" class="hoja">
+  <div class="hoja-cabeza">
+    <img id="s-foto" class="hoja-foto" alt="" hidden>
+    <div class="hoja-titulo">
+      <p id="s-rutina" class="nota rutina-etq" hidden></p>
+      <h2 id="s-nombre"></h2>
+      <p id="s-notas" class="nota"></p>
+    </div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div id="s-ultima" class="ultima"></div>
+  <div id="s-fuerza" class="pasos">
+  <div class="paso">
+    <span class="paso-etq" id="s-peso-etq">Peso</span>
+    <button type="button" class="paso-boton" data-paso="peso" data-signo="-1" aria-label="Menos peso"><svg class="ico"><use href="#i-menos"/></svg></button>
+    <label class="paso-valor"><input id="s-peso" inputmode="decimal" aria-labelledby="s-peso-etq"><span id="s-unidad" class="paso-unidad">kg</span></label>
+    <button type="button" class="paso-boton" data-paso="peso" data-signo="1" aria-label="Más peso"><svg class="ico"><use href="#i-mas"/></svg></button>
+  </div>
+  <div class="paso">
+    <span class="paso-etq" id="s-reps-etq">Reps</span>
+    <button type="button" class="paso-boton" data-paso="reps" data-signo="-1" aria-label="Menos repeticiones"><svg class="ico"><use href="#i-menos"/></svg></button>
+    <label class="paso-valor"><input id="s-reps" inputmode="numeric" aria-labelledby="s-reps-etq"><span class="paso-unidad">reps</span></label>
+    <button type="button" class="paso-boton" data-paso="reps" data-signo="1" aria-label="Más repeticiones"><svg class="ico"><use href="#i-mas"/></svg></button>
+  </div>
+  </div>
+  <!-- Cardio: minutos (lo único obligatorio), y distancia y calorías si la máquina las marca. -->
+  <div id="s-cardio" class="pasos" hidden>
+    <div class="paso">
+      <span class="paso-etq" id="s-minutos-etq">Minutos</span>
+      <button type="button" class="paso-boton" data-paso="minutos" data-signo="-1" aria-label="Menos minutos"><svg class="ico"><use href="#i-menos"/></svg></button>
+      <label class="paso-valor"><input id="s-minutos" inputmode="decimal" aria-labelledby="s-minutos-etq"><span class="paso-unidad">min</span></label>
+      <button type="button" class="paso-boton" data-paso="minutos" data-signo="1" aria-label="Más minutos"><svg class="ico"><use href="#i-mas"/></svg></button>
+    </div>
+    <div class="paso">
+      <span class="paso-etq" id="s-distancia-etq">Distancia, si la marca</span>
+      <button type="button" class="paso-boton" data-paso="distancia" data-signo="-1" aria-label="Menos distancia"><svg class="ico"><use href="#i-menos"/></svg></button>
+      <label class="paso-valor"><input id="s-distancia" inputmode="decimal" aria-labelledby="s-distancia-etq"><span class="paso-unidad">km</span></label>
+      <button type="button" class="paso-boton" data-paso="distancia" data-signo="1" aria-label="Más distancia"><svg class="ico"><use href="#i-mas"/></svg></button>
+    </div>
+    <label class="campo">Calorías que marca la máquina (opcional)<input id="s-kcal" inputmode="numeric" placeholder="kcal"></label>
+  </div>
+  <button type="button" class="cta grande" id="s-guardar">Guardar serie</button>
+  <div id="s-edicion" class="fila-botones" hidden>
+    <button type="button" class="boton peligro" id="s-borrar">Borrar serie</button>
+    <button type="button" class="boton" id="s-cancelar">Cancelar</button>
+  </div>
+  <button type="button" class="boton ancho" id="s-repetir" hidden><svg class="ico"><use href="#i-repetir"/></svg><span id="s-repetir-texto"></span></button>
+  <button type="button" class="boton ancho siguiente" id="s-siguiente" hidden><span id="s-siguiente-texto"></span><svg class="ico"><use href="#i-flecha-der"/></svg></button>
+  <div id="s-hoy" class="hoy-maquina"></div>
+  <div class="hoja-pie">
+    <button type="button" class="enlace" id="s-progreso"><svg class="ico"><use href="#i-grafica"/></svg>Progreso</button>
+    <button type="button" class="enlace" id="s-editar"><svg class="ico"><use href="#i-lapiz"/></svg>Editar máquina</button>
+  </div>
+</dialog>
+
+<!-- ── Crear o editar una máquina ──────────────────────────────────────── -->
+<dialog id="hoja-maquina" class="hoja">
+  <form id="f-maquina" method="dialog" autocomplete="off">
+    <div class="hoja-cabeza">
+      <div class="hoja-titulo"><h2 id="m-titulo">Nueva máquina</h2></div>
+      <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <label class="campo">Nombre<input name="nombre" required maxlength="80" placeholder="Prensa de piernas"></label>
+    <label class="campo">Grupo<select name="grupo" id="m-grupo"></select></label>
+    <div class="campo">Unidad
+      <div class="chips segmentado" id="m-unidades">
+        <button type="button" class="chip" data-unidad="kg">kg</button>
+        <button type="button" class="chip" data-unidad="lb">lb</button>
+        <button type="button" class="chip" data-unidad="placa">placa</button>
+        <button type="button" class="chip" data-unidad="corporal">cuerpo</button>
+        <button type="button" class="chip" data-unidad="cardio">cardio</button>
+      </div>
+      <span class="nota" id="m-unidad-nota"></span>
+    </div>
+    <div class="rejilla-2">
+      <label class="campo"><span id="m-incremento-etq">Cada toque de ±</span><input name="incremento" inputmode="decimal"></label>
+      <label class="campo" id="m-descanso">Descanso (s)<input name="descanso" inputmode="numeric" placeholder="el general"></label>
+    </div>
+    <label class="campo">Notas<textarea name="notas" rows="2" maxlength="200" placeholder="Asiento en 4, agarre abierto"></textarea></label>
+    <div class="campo">Foto
+      <div class="foto-fila">
+        <img id="m-foto-img" class="hoja-foto" alt="" hidden>
+        <label class="boton foto-boton"><svg class="ico"><use href="#i-camara"/></svg><span id="m-foto-texto">Añadir foto</span>
+          <input id="m-foto" type="file" accept="image/*" hidden></label>
+        <button type="button" class="enlace" id="m-foto-quitar" hidden>Quitar</button>
+      </div>
+    </div>
+    <button type="submit" class="cta grande">Guardar</button>
+    <button type="button" class="boton ancho peligro" id="m-archivar" hidden>Archivar máquina</button>
+  </form>
+</dialog>
+
+<!-- ── Crear o editar una rutina ───────────────────────────────────────── -->
+<dialog id="hoja-rutina" class="hoja alta">
+  <form id="f-rutina" method="dialog" autocomplete="off">
+    <div class="hoja-cabeza">
+      <div class="hoja-titulo"><h2 id="ru-titulo">Nueva rutina</h2></div>
+      <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <label class="campo">Nombre<input name="nombre" maxlength="60" placeholder="Pierna, Pecho y tríceps…"></label>
+    <p class="nota">Toca las máquinas en el orden en que las haces; otra vez para quitarla.</p>
+    <ul id="ru-maquinas" class="elegir"></ul>
+    <div class="pie-fijo">
+      <button type="submit" class="cta grande" id="ru-guardar">Guardar rutina</button>
+      <button type="button" class="boton ancho peligro" id="ru-borrar" hidden>Borrar rutina</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ── Alta de varias máquinas ─────────────────────────────────────────── -->
+<dialog id="hoja-alta" class="hoja">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2>Alta de varias</h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div class="chips segmentado" id="alta-modos">
+    <button type="button" class="chip activa" data-modo="catalogo">Catálogo</button>
+    <button type="button" class="chip" data-modo="texto">Pegar lista</button>
+    <button type="button" class="chip" data-modo="fotos">Desde fotos</button>
+  </div>
+  <div id="alta-catalogo">
+    <p class="nota">Toca las máquinas y ejercicios que usas. Después las puedes renombrar o cambiarles la foto.</p>
+    <input id="cat-buscar" type="search" placeholder="Buscar en el catálogo" autocomplete="off" enterkeyhint="search">
+    <p id="cat-estado" class="nota" hidden></p>
+    <div id="cat-lista" class="catalogo"></div>
+    <button type="button" class="enlace" data-creditos>Créditos de las imágenes</button>
+    <button type="button" class="cta grande" id="cat-anadir" hidden>Añadir</button>
+  </div>
+  <div id="alta-texto" hidden>
+    <textarea id="a-texto" rows="7" placeholder="Una por línea, por ejemplo:&#10;Press banca 60 kg 3x10&#10;Prensa de piernas (asiento 4) 120 kg&#10;Jalón al pecho placa 7&#10;Curl femoral"></textarea>
+    <button type="button" class="cta grande" id="a-leer-texto">Leer la lista</button>
+  </div>
+  <div id="alta-fotos" hidden>
+    <p class="nota">Fotos de las máquinas o de tu lista escrita. Las leo y te propongo nombre y grupo; tarda unos segundos por foto.</p>
+    <label class="boton ancho foto-boton"><svg class="ico"><use href="#i-camara"/></svg><span id="a-fotos-texto">Elegir fotos</span>
+      <input id="a-fotos" type="file" accept="image/*" multiple hidden></label>
+    <button type="button" class="cta grande" id="a-leer-fotos" disabled>Leer las fotos</button>
+  </div>
+  <p id="a-estado" class="nota" hidden></p>
+  <ul id="a-propuestas" class="propuestas"></ul>
+  <button type="button" class="cta grande" id="a-crear" hidden>Crear</button>
+</dialog>
+
+<!-- ── Progreso de una máquina ─────────────────────────────────────────── -->
+<dialog id="hoja-progreso" class="hoja alta">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2 id="p-nombre"></h2><p id="p-sub" class="nota"></p></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div class="chips segmentado" id="p-metricas"></div>
+  <div id="p-grafica" class="grafica"></div>
+  <div id="p-marcas" class="marcas"></div>
+  <h3 class="seccion">Historial</h3>
+  <ul id="p-historial" class="historial"></ul>
+</dialog>
+
+<!-- ── Editar una comida ───────────────────────────────────────────────── -->
+<dialog id="hoja-comida" class="hoja">
+  <form id="f-comida" method="dialog" autocomplete="off">
+    <div class="hoja-cabeza">
+      <img id="e-foto" class="hoja-foto" alt="" hidden>
+      <div class="hoja-titulo"><h2>Comida</h2><p id="e-sub" class="nota"></p></div>
+      <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+    </div>
+    <label class="campo">Qué fue<textarea name="descripcion" rows="2" maxlength="500"></textarea></label>
+    <div id="e-momentos" class="chips segmentado momentos"></div>
+    <div class="rejilla-2">
+      <label class="campo">Calorías<input name="kcal" inputmode="numeric"></label>
+      <label class="campo">Proteína (g)<input name="proteina" inputmode="decimal"></label>
+      <label class="campo">Carbohidratos (g)<input name="carbohidratos" inputmode="decimal"></label>
+      <label class="campo">Grasa (g)<input name="grasa" inputmode="decimal"></label>
+    </div>
+    <div id="e-detalle" class="detalle"></div>
+    <div id="e-complementos" class="e-complementos" hidden>
+      <div id="e-con" hidden>
+        <span class="etiqueta">Complementos</span>
+        <ul id="e-mis-complementos" class="items"></ul>
+      </div>
+      <span class="nota" id="e-anadir-nota">Añadirle un complemento</span>
+      <div id="e-complementos-lista" class="complementos"></div>
+    </div>
+    <button type="submit" class="cta grande">Guardar cambios</button>
+    <div class="fila-botones">
+      <button type="button" class="boton" id="e-estimar">Estimar de nuevo</button>
+      <button type="button" class="boton peligro" id="e-borrar">Borrar</button>
+    </div>
+    <div class="hoja-pie">
+      <button type="button" class="enlace" id="e-como-platillo"><svg class="ico"><use href="#i-mas"/></svg>Guardar como platillo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ── Registrar un platillo ajustándolo ───────────────────────────────── -->
+<dialog id="hoja-platillo" class="hoja">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><p class="nota">Ajusta lo de hoy; el platillo no cambia</p><h2 id="pl-nombre"></h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div id="pl-total" class="pl-total"></div>
+  <ul id="pl-items" class="items"></ul>
+  <button type="button" class="enlace" id="pl-anadir"><svg class="ico"><use href="#i-mas"/></svg>Añadir un ingrediente</button>
+  <div id="pl-nuevo" class="pl-nuevo" hidden>
+    <input id="pl-n-nombre" maxlength="80" placeholder="Qué: aguacate, salsa…" aria-label="Ingrediente">
+    <div class="rejilla-3">
+      <label class="mini-campo">Cantidad<input id="pl-n-cantidad" inputmode="decimal" value="1"></label>
+      <label class="mini-campo">Unidad<select id="pl-n-unidad"></select></label>
+      <label class="mini-campo">kcal<input id="pl-n-kcal" inputmode="decimal"></label>
+      <label class="mini-campo">Proteína<input id="pl-n-proteina" inputmode="decimal" placeholder="g"></label>
+      <label class="mini-campo">Carbos<input id="pl-n-carbohidratos" inputmode="decimal" placeholder="g"></label>
+      <label class="mini-campo">Grasa<input id="pl-n-grasa" inputmode="decimal" placeholder="g"></label>
+    </div>
+    <button type="button" class="boton ancho" id="pl-n-anadir">Añadir</button>
+  </div>
+  <button type="button" class="cta grande" id="pl-registrar">Registrar</button>
+  <button type="button" class="boton ancho" id="pl-actualizar" hidden>Actualizar el platillo</button>
+  <div class="hoja-pie">
+    <button type="button" class="enlace" id="pl-editar"><svg class="ico"><use href="#i-lapiz"/></svg>Editar platillo</button>
+  </div>
+</dialog>
+
+<!-- ── Crear o editar un platillo ──────────────────────────────────────── -->
+<dialog id="hoja-editar-platillo" class="hoja alta">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2 id="ep-titulo">Nuevo platillo</h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <label class="campo">Nombre<input id="ep-nombre" maxlength="60" placeholder="Desayuno de siempre"></label>
+  <div class="campo">
+    <span>Rellenar con una estimación <span class="tenue">(opcional; luego corriges)</span></span>
+    <div class="anadir">
+      <input id="ep-texto" maxlength="500" placeholder="huevo con chorizo, 2 tortillas…" aria-label="Qué lleva" enterkeyhint="send">
+      <button type="button" class="boton" id="ep-estimar">Estimar</button>
+    </div>
+  </div>
+  <p class="nota">Pon las calorías y los macros de la cantidad que pesaste. Si cambias la cantidad, se recalculan.</p>
+  <div id="ep-filas" class="ep-filas"></div>
+  <button type="button" class="boton ancho" id="ep-anadir"><svg class="ico"><use href="#i-mas"/></svg>Añadir ingrediente</button>
+  <div class="pie-fijo">
+    <p id="ep-total" class="ep-total"></p>
+    <button type="button" class="cta grande" id="ep-guardar">Guardar platillo</button>
+    <button type="button" class="boton ancho peligro" id="ep-borrar" hidden>Borrar platillo</button>
+  </div>
+</dialog>
+
+<!-- ── Añadir un complemento ───────────────────────────────────────────── -->
+<dialog id="hoja-complemento" class="hoja">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><p class="nota" id="co-base"></p><h2 id="co-nombre"></h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div class="co-cantidad">
+    <button type="button" id="co-menos" aria-label="Menos">−</button>
+    <b id="co-cuantos"></b>
+    <button type="button" id="co-mas" aria-label="Más">+</button>
+  </div>
+  <div id="co-total" class="pl-total"></div>
+  <p id="co-ya" class="aviso-linea" hidden></p>
+  <span class="etiqueta">¿Con qué comida?</span>
+  <div id="co-destinos" class="co-destinos" role="radiogroup" aria-label="Con qué comida"></div>
+  <button type="button" class="cta grande" id="co-anadir">Añadir</button>
+  <div class="hoja-pie">
+    <button type="button" class="enlace" id="co-editar"><svg class="ico"><use href="#i-lapiz"/></svg>Editar complemento</button>
+  </div>
+</dialog>
+
+<!-- ── Crear o editar un complemento ───────────────────────────────────── -->
+<dialog id="hoja-editar-complemento" class="hoja">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2 id="ec-titulo">Nuevo complemento</h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <label class="campo">Nombre<input id="ec-nombre" maxlength="60" placeholder="Tortilla de maíz"></label>
+  <p class="nota">Las calorías y los macros de esta cantidad. Al añadirlo eliges cuántas y se recalculan.</p>
+  <div class="rejilla-3">
+    <label class="mini-campo">Cantidad<input id="ec-cantidad" inputmode="decimal" value="1"></label>
+    <label class="mini-campo">Unidad<select id="ec-unidad"></select></label>
+    <label class="mini-campo">kcal<input id="ec-kcal" inputmode="decimal"></label>
+    <label class="mini-campo">Proteína<input id="ec-proteina" inputmode="decimal" placeholder="g"></label>
+    <label class="mini-campo">Carbos<input id="ec-carbohidratos" inputmode="decimal" placeholder="g"></label>
+    <label class="mini-campo">Grasa<input id="ec-grasa" inputmode="decimal" placeholder="g"></label>
+  </div>
+  <button type="button" class="boton ancho" id="ec-estimar">No sé las calorías: estimarlas</button>
+  <button type="button" class="cta grande" id="ec-guardar">Guardar complemento</button>
+  <button type="button" class="boton ancho peligro" id="ec-borrar" hidden>Borrar complemento</button>
+</dialog>
+
+<!-- ── Confirmar ───────────────────────────────────────────────────────── -->
+<!-- ── El plan del nutriólogo: subirlo y revisarlo ─────────────────────── -->
+<dialog id="hoja-plan" class="hoja alta">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2>Tu plan de alimentación</h2><p class="nota">El de tu nutriólogo: lo transcribo, no lo cambio</p></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <div id="plan-subir">
+    <label class="boton ancho foto-boton"><svg class="ico"><use href="#i-camara"/></svg><span id="plan-archivo-texto">Elegir PDF o foto</span>
+      <input id="plan-archivo" type="file" accept="application/pdf,image/*" hidden></label>
+    <label for="plan-texto" class="etiqueta">o pega su texto</label>
+    <textarea id="plan-texto" rows="5" placeholder="Desayuno: 2 huevos revueltos + 1 tortilla…"></textarea>
+    <button type="button" class="cta grande" id="plan-leer">Leer el plan</button>
+  </div>
+  <p id="plan-estado" class="nota" hidden></p>
+  <div id="plan-revision" hidden></div>
+  <div class="hoja-pie" id="plan-pie" hidden>
+    <button type="button" class="boton" id="plan-descartar">Descartar</button>
+    <button type="button" class="cta crece" id="plan-guardar">Guardar y seguirlo</button>
+  </div>
+</dialog>
+
+<!-- ── Créditos de las imágenes del catálogo ──────────────────────────── -->
+<dialog id="hoja-creditos" class="hoja alta">
+  <div class="hoja-cabeza">
+    <div class="hoja-titulo"><h2>Créditos de las imágenes</h2></div>
+    <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
+  </div>
+  <ul id="creditos" class="lista-simple creditos"></ul>
+</dialog>
+
+<dialog id="dialogo" class="dialogo">
+  <p id="dialogo-texto"></p>
+  <div class="fila-botones">
+    <button type="button" class="boton" id="dialogo-no">Cancelar</button>
+    <button type="button" class="cta" id="dialogo-si">Sí</button>
+  </div>
+</dialog>
+
+<script src="/static/nucleo.js"></script>
+<script src="/static/almacen.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# El manifiesto del kit: lo que lee quien lo instala (el hub, por ejemplo).
+#
+# Es un kit de máquina: no se aplica a ningún proyecto, se instala una vez con
+# su install.sh y queda como servicio de usuario.
+
+id: registro-gym
+nombre: Registro de gimnasio y comida
+# major.minor y entre comillas: la etiqueta del repositorio es v<version>.
+# Tiene que casar con __version__ (lo comprueba una prueba).
+version: "0.5"
+descripcion: >
+  App para el teléfono (sin tienda, se instala desde el navegador) que
+  registra series en el gimnasio en dos toques y lo que comes, también sin
+  cobertura. Catálogo de máquinas con imágenes libres, calorías desde una
+  frase o una foto, y seguimiento del plan de alimentación de tu nutriólogo.
+  Usa Claude Code de quien la instala para estimar y leer el plan.
+
+requiere:
+  # uv crea su entorno de Python. Sin claude funciona todo menos estimar,
+  # leer fotos y leer el plan.
+  binarios: [uv]
+
+instalar: install.sh
