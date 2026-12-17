@@ -3532,7 +3532,7 @@
                                          { id: '', rol: 'pensando', texto: 'Pensando… suele tardar unos segundos.' });
     $('#cl-vacio').hidden = mensajes.length > 0;
     $('#cl-mensajes').innerHTML = mensajes.map(m =>
-      '<li class="cl-mensaje ' + esc(m.rol) + '"><p class="cl-burbuja">' + esc(m.texto) + '</p>' +
+      '<li class="cl-mensaje ' + esc(m.rol) + '"><p class="cl-burbuja">' + N.conNegritas(esc(m.texto)) + '</p>' +
       (m.propuestas || []).map((p, i) => htmlPropuesta(m, p, i)).join('') + '</li>').join('');
     const b = $('#cl-enviar');
     b.disabled = !!enviandoAsistente;

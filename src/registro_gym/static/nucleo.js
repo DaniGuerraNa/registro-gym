@@ -1007,6 +1007,13 @@
     return 'hace ' + Math.round(dias / 30) + ' meses';
   }
 
+  // Las respuestas del asistente traen **negritas** de markdown; sin esto se
+  // ven los asteriscos. Recibe texto YA escapado y sólo añade <b>: el modelo
+  // no puede colar otra etiqueta porque las suyas llegan como &lt;…&gt;.
+  function conNegritas(escapado) {
+    return escapado.replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
+  }
+
   function reloj(segundos) {
     const s = Math.max(0, Math.round(segundos));
     return Math.floor(s / 60) + ':' + dosDigitos(s % 60);
@@ -1020,7 +1027,7 @@
     textoCantidad, leerCantidad, ingredientesDeEstimacion, ingredientesDeComida, comidaDePlatillo,
     conBaseComplemento, itemDeComplemento, complementosDeComida, ponerComplemento, comidaDeComplemento,
     diaSemana, seguimientoPlan, comidaDeOpcion, textoDias,
-    esCalentamiento, trabajo, pesoDeTrabajo, calentamientos, descansoSugerido, textoTempo, comidaDePropuesta,
+    esCalentamiento, trabajo, pesoDeTrabajo, calentamientos, descansoSugerido, textoTempo, comidaDePropuesta, conNegritas,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Nucleo;
   else raiz.Nucleo = Nucleo;

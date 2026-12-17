@@ -699,3 +699,11 @@ test('marcar una propuesta va por la cola y lo aplicado ya no se descarta', () =
   assert.deepEqual(e.asistente[0].propuestas.map(p => p.estado), ['aplicada', 'aplicada']);
   assert.equal(base.asistente[0].propuestas[0].estado, 'pendiente');
 });
+
+test('las negritas del asistente se pintan y una etiqueta que escriba el modelo sigue escapada', () => {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  assert.equal(N.conNegritas(esc('- **Orden:** prensa primero')), '- <b>Orden:</b> prensa primero');
+  assert.equal(N.conNegritas(esc('**<img src=x onerror=alert(1)>**')),
+               '<b>&lt;img src=x onerror=alert(1)&gt;</b>');
+  assert.equal(N.conNegritas('3 * 4 ** sin cerrar'), '3 * 4 ** sin cerrar');
+});

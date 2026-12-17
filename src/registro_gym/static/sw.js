@@ -9,7 +9,7 @@
  * - Las fotos no cambian nunca (su nombre es la huella del contenido): de la caché
  *   si están, y se guardan la primera vez que se ven.
  */
-const VERSION = 'registro-v11';
+const VERSION = 'registro-v12';
 const FOTOS = 'registro-fotos-v1';
 // Todo lo que la página carga, sin excepción: con que falte uno, abrir la app
 // sin cobertura (en una pestaña nueva, no recargando) se queda a medias. Lo
