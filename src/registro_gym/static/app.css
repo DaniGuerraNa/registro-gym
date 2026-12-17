@@ -161,8 +161,11 @@ main { padding: 0 16px; max-width: 640px; margin: 0 auto; }
 .fila-botones > .boton, .fila-botones > .cta { flex: 1 1 0; padding: 0 12px; }
 
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chips.desliza { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-.chips.desliza::-webkit-scrollbar { display: none; }
+/* Una fila que se desliza de lado: las de chips y la de rutinas. Sólo para
+   `.chips.desliza` dejaba la de rutinas sin desplazarse y la página crecía a
+   lo ancho (770 px en un teléfono de 390 con cuatro rutinas). */
+.desliza { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.desliza::-webkit-scrollbar { display: none; }
 .chip {
   flex: none; min-height: 44px; padding: 0 15px;
   border: 0; border-radius: var(--r-chip);

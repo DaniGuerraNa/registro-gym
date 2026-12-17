@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.5.1 — 2026-12-16
+
+### Qué cambia en lo que ya usabas
+
+- **En el teléfono la página ya no sale cortada ni alejada.** Con varias
+  rutinas, su fila de arriba no se deslizaba y hacía la página más ancha que
+  la pantalla. Ahora se desliza de lado, como las demás filas.
+
 ## 0.5.0 — 2026-12-10
 
 Primera versión publicada, como herramienta opcional del hub.

@@ -142,3 +142,25 @@ def test_una_maquina_de_cardio_nueva_se_crea_desde_el_telefono_y_pide_minutos(te
     pagina.click("#s-guardar")
     pagina.wait_for_selector("#aviso:has-text('10 min')")   # +5 dos veces
     assert errores_de_js(errores) == []
+
+
+def test_con_varias_rutinas_la_pagina_no_crece_a_lo_ancho_y_la_fila_se_desliza(navegador, servidor):
+    """En el teléfono, cuatro rutinas hacían la página de 770 px en uno de 390:
+    la fila de rutinas no se deslizaba y el navegador alejaba o cortaba la vista."""
+    mid = crear_maquina(servidor, "Prensa ancha", grupo="piernas")
+    for nombre in ("Pierna completa", "Pecho y tríceps", "Espalda y bíceps", "Hombro y abdomen"):
+        r = httpx.post(servidor + "/api/rutinas", headers={"Origin": servidor},
+                       data={"datos": json.dumps({"id": str(uuid.uuid4()), "nombre": nombre, "maquinas": [mid]})})
+        assert r.status_code == 200, r.text
+
+    pagina, contexto, errores = abrir_telefono(navegador, servidor)
+    try:
+        pagina.wait_for_selector("#rutinas:not([hidden]) .rutina >> nth=3")
+        medida = pagina.evaluate("""() => {const r = document.querySelector('#rutinas');
+            return {pagina: document.documentElement.scrollWidth, ventana: innerWidth,
+                    fila: r.scrollWidth, caja: r.clientWidth, desliza: getComputedStyle(r).overflowX};}""")
+        assert medida["pagina"] <= 390 and medida["ventana"] == 390, medida
+        assert medida["fila"] > medida["caja"] and medida["desliza"] == "auto", medida
+        assert errores_de_js(errores) == []
+    finally:
+        contexto.close()
