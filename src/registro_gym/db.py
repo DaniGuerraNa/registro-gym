@@ -39,7 +39,14 @@ CREATE TABLE IF NOT EXISTS maquinas (
     actualizada   TEXT NOT NULL,
     -- La entrada del catálogo genérico de la que se copió, si salió de él
     -- (catalogo.py). Sin clave foránea: el catálogo es un archivo, no una tabla.
-    catalogo_id   TEXT
+    catalogo_id   TEXT,
+    -- Cómo se hace (0.6): el ritmo de cada repetición, «3-1-1» = bajada,
+    -- pausa y subida en segundos (NULL = sin indicar); si es un ejercicio
+    -- compuesto o de aislamiento (decide el descanso sugerido); y cuántas
+    -- series de calentamiento se sugieren (NULL = las decide la app).
+    tempo          TEXT,
+    tipo           TEXT,                      -- compuesto | aislamiento | NULL
+    calentamientos INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS series (
@@ -54,7 +61,10 @@ CREATE TABLE IF NOT EXISTS series (
     -- Sólo en máquinas de cardio (unidad 'cardio'); NULL en las de fuerza.
     minutos     REAL,
     distancia   REAL,                      -- km
-    kcal        REAL                       -- las que marca la máquina, si se apuntan
+    kcal        REAL,                      -- las que marca la máquina, si se apuntan
+    -- 1 si es de calentamiento: se guarda para que se vea lo hecho, pero no
+    -- cuenta en la última vez, las marcas, el progreso ni lo que se propone.
+    calentamiento INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS series_por_maquina ON series(maquina_id, fecha);
 CREATE INDEX IF NOT EXISTS series_por_fecha ON series(fecha);
@@ -173,6 +183,21 @@ CREATE TABLE IF NOT EXISTS plan_opciones (
     orden          INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS plan_opciones_por_comida ON plan_opciones(plan_comida_id);
+
+-- La conversación con el asistente (asistente.py): lo que escribió quien la
+-- usa y lo que contestó Claude, con sus propuestas (JSON, cada una con su
+-- estado: pendiente | aplicada | descartada). 🔴 Tampoco se rehace de ningún
+-- sitio. Las propuestas nunca cambian nada solas: se aplican con un botón,
+-- por los mismos endpoints que el resto de la app.
+CREATE TABLE IF NOT EXISTS asistente_mensajes (
+    id          TEXT PRIMARY KEY,            -- el del teléfono en lo suyo
+    rol         TEXT NOT NULL,               -- yo | claude
+    texto       TEXT NOT NULL DEFAULT '',
+    propuestas  TEXT NOT NULL DEFAULT '[]',
+    responde_a  TEXT,                        -- en las de Claude: el mensaje al que contesta
+    creada      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS asistente_por_fecha ON asistente_mensajes(creada);
 """
 
 # Columnas que llegaron después de la primera versión. `CREATE TABLE IF NOT
@@ -190,6 +215,13 @@ COLUMNAS_NUEVAS = [
     # clave foránea: borrar un plan no toca lo que ya se comió.
     ("comidas", "plan_comida_id", "TEXT"),
     ("comidas", "plan_opcion_id", "TEXT"),
+    # 0.6: cómo se hace cada máquina y las series de calentamiento.
+    ("maquinas", "tempo", "TEXT"),
+    ("maquinas", "tipo", "TEXT"),
+    ("maquinas", "calentamientos", "INTEGER"),
+    # SQLite admite NOT NULL al añadirla porque lleva valor por omisión: las
+    # series que ya había quedan como series de trabajo, que es lo que eran.
+    ("series", "calentamiento", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

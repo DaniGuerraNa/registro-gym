@@ -102,7 +102,7 @@ main { padding: 0 16px; max-width: 640px; margin: 0 auto; }
 
 .pestanas {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   height: var(--pestanas);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--superficie);
@@ -687,3 +687,40 @@ body.con-hoja .aviso.sin-descanso { bottom: calc(12px + env(safe-area-inset-bott
 .plan-fila > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .plan-fila > span > small { color: var(--texto-3); font-size: 13px; }
 .enlace.peligro { color: var(--riesgo); }
+
+/* ── Calentamiento y cómo se hace (hoja de la serie) ────────────────────── */
+
+.calentar .chip { min-height: 48px; background: var(--superficie); font-variant-numeric: tabular-nums; }
+.calentar .chip.hecha { background: var(--acento-suave); color: var(--texto-3); }
+.como { line-height: 1.35; }
+#m-como { display: flex; flex-direction: column; gap: 12px; }
+#m-como[hidden] { display: none; }
+
+/* ── Claude: el asistente ───────────────────────────────────────────────── */
+
+.cl-objetivo { gap: 8px; }
+.cl-objetivo-fila { display: flex; align-items: flex-start; gap: 10px; justify-content: space-between; }
+.cl-objetivo-fila > .nota { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#cl-objetivo-form { display: flex; flex-direction: column; gap: 8px; }
+#cl-objetivo-form[hidden] { display: none; }
+.cl-mensajes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.cl-mensaje { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+.cl-burbuja {
+  margin: 0; padding: 10px 14px; border-radius: var(--r-tarjeta);
+  line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.cl-mensaje.yo { align-items: flex-end; }
+.cl-mensaje.yo .cl-burbuja { background: var(--acento-suave); color: var(--texto); max-width: 85%; }
+.cl-mensaje.claude .cl-burbuja { background: var(--superficie); color: var(--texto); }
+.cl-mensaje.pensando .cl-burbuja { color: var(--texto-3); }
+.cl-propuesta { gap: 8px; border-left: 4px solid var(--acento); }
+.cl-propuesta.aplicada { border-left-color: var(--ok); }
+.cl-propuesta.descartada { border-left-color: var(--borde); opacity: .7; }
+.cl-propuesta > h3 { margin: 0; font-size: 16px; }
+.cl-propuesta > p { margin: 0; }
+.cl-cambios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.cl-cambios > li { overflow-wrap: anywhere; }
+.cl-cambios .antes { color: var(--texto-3); text-decoration: line-through; }
+.cl-hecho { font-weight: 650; color: var(--ok); }
+.cl-propuesta.descartada .cl-hecho { color: var(--texto-3); }
+.cl-form { gap: 8px; }

@@ -93,7 +93,8 @@
      4. nada conocido: 0 y 10. */
   function propuesta(maquina, seriesHoy) {
     if (maquina.unidad === 'cardio') return propuestaCardio(maquina, seriesHoy);
-    const deHoy = (seriesHoy || []).filter(s => s.maquina_id === maquina.id);
+    // El calentamiento no es «la última de hoy»: tras 40 × 10 se vuelve a 100.
+    const deHoy = trabajo(seriesHoy).filter(s => s.maquina_id === maquina.id);
     if (deHoy.length) {
       const u = deHoy[deHoy.length - 1];
       return { peso: u.peso, reps: u.reps, origen: 'hoy' };
@@ -129,7 +130,7 @@
   /* ¿Esta serie supera lo mejor de esa máquina? Se compara con las sesiones
      anteriores (la `marca` que manda el servidor) y con lo ya hecho hoy. */
   function esMarca(maquina, peso, reps, seriesHoy, cardio) {
-    const previas = (seriesHoy || []).filter(s => s.maquina_id === maquina.id);
+    const previas = trabajo(seriesHoy).filter(s => s.maquina_id === maquina.id);
     if (maquina.unidad === 'cardio') {
       if (!maquina.marca && !previas.length) return null;
       const mk = maquina.marca || {};
@@ -156,8 +157,14 @@
   /* El cardio no es una serie: se cuenta aparte, en minutos. */
   function esCardio(s) { return s.minutos !== null && s.minutos !== undefined; }
 
+  /* Las series de calentamiento se guardan para que se vea lo hecho, pero no
+     son trabajo: ni la última vez, ni marcas, ni progreso, ni lo que se
+     propone, ni «hecha» en una rutina. Igual que en el servidor. */
+  function esCalentamiento(s) { return !!(s && s.calentamiento); }
+  function trabajo(series) { return (series || []).filter(s => !esCalentamiento(s)); }
+
   function resumenHoy(estado) {
-    const series = estado.series_hoy || [];
+    const series = trabajo(estado.series_hoy);
     const maquinas = new Set(series.map(s => s.maquina_id));
     const volumen = series.reduce((t, s) => t + s.peso * s.reps, 0);
     const cardio = series.filter(esCardio).reduce((t, s) => t + s.minutos, 0);
@@ -536,6 +543,7 @@
       complementos: (estado.complementos || []).slice(),
       historial: (estado.historial || []).slice(),
       planes: (estado.planes || []).slice(),
+      asistente: (estado.asistente || []).slice(),
       ajustes: Object.assign({}, estado.ajustes || {}),
     });
   }
@@ -631,6 +639,13 @@
           else if (d.nombre) e.plan = Object.assign({}, e.plan, { nombre: d.nombre });
         }
         break;
+      case 'asistente.propuesta':
+        // Lo aplicado se queda aplicado, como en el servidor (asistente.py).
+        e.asistente = e.asistente.map(m => (m.id !== d.id ? m : Object.assign({}, m, {
+          propuestas: (m.propuestas || []).map((p, i) => (i !== d.indice || p.estado === 'aplicada' ? p
+            : Object.assign({}, p, { estado: d.estado, pendiente: true }))),
+        })));
+        break;
       case 'plan.borrar':
         e.planes = e.planes.filter(p => p.id !== d.id);
         if (e.plan && e.plan.id === d.id) e.plan = null;
@@ -648,7 +663,7 @@
     if (!estado || estado.hoy === hoy) return estado;
     const e = copia(estado);
     const porMaquina = {};
-    for (const s of e.series_hoy) (porMaquina[s.maquina_id] = porMaquina[s.maquina_id] || []).push(s);
+    for (const s of trabajo(e.series_hoy)) (porMaquina[s.maquina_id] = porMaquina[s.maquina_id] || []).push(s);
     e.maquinas = e.maquinas.map(m => {
       const hechas = porMaquina[m.id];
       if (!hechas || estado.hoy > hoy) return m;
@@ -691,7 +706,7 @@
       fecha, kcal: t.kcal, kcal_min: t.kcal_min, kcal_max: t.kcal_max,
       proteina: t.proteina, carbohidratos: t.carbohidratos, grasa: t.grasa,
       comidas: comidas.length, pendientes: t.pendientes,
-      series: series.filter(s => !esCardio(s)).length,
+      series: series.filter(s => !esCardio(s) && !esCalentamiento(s)).length,
       cardio_min: Math.round(series.filter(esCardio).reduce((a, s) => a + s.minutos, 0)),
       maquinas: new Set(series.map(s => s.maquina_id)).size,
     };
@@ -722,6 +737,7 @@
       'plan.crear': ['POST', '/api/planes'],
       'plan.editar': ['PUT', '/api/planes/' + d.id],
       'plan.borrar': ['DELETE', '/api/planes/' + d.id],
+      'asistente.propuesta': ['PUT', '/api/asistente/mensajes/' + d.id + '/propuestas/' + d.indice],
       // Lo leído y no confirmado: su original es un dato de salud y no se queda.
       'plan.descartar': ['DELETE', '/api/planes/leidos/' + encodeURIComponent(d.archivo || '')],
     };
@@ -821,7 +837,7 @@
     const porId = {};
     for (const m of maquinas || []) porId[m.id] = m;
     const lista = (rutina.maquinas || []).map(id => porId[id]).filter(Boolean);
-    const hechas = new Set((seriesHoy || []).map(s => s.maquina_id));
+    const hechas = new Set(trabajo(seriesHoy).map(s => s.maquina_id));
     const pendiente = m => !hechas.has(m.id) && m.id !== actual;
     const i = actual ? lista.findIndex(m => m.id === actual) : -1;
     const orden = i >= 0 ? lista.slice(i + 1).concat(lista.slice(0, i)) : lista;
@@ -832,6 +848,102 @@
       total: lista.length,
       siguiente: orden.find(pendiente) || null,
       ultimaFecha: fechas.length ? fechas[fechas.length - 1] : null,
+    };
+  }
+
+  // ── Calentamiento, descanso y ritmo ─────────────────────────────────────────
+
+  /* El peso con el que se va a trabajar: la última serie de trabajo de hoy
+     o, si aún no hay, la más pesada de la última vez (el calentamiento se
+     prepara para la serie fuerte, no para la de bajada); si no, lo de la
+     lista de alta. Null si no se sabe. */
+  function pesoDeTrabajo(maquina, seriesHoy) {
+    const deHoy = trabajo(seriesHoy).filter(s => s.maquina_id === maquina.id);
+    if (deHoy.length) return deHoy[deHoy.length - 1].peso;
+    const u = maquina.ultima && maquina.ultima.series;
+    if (u && u.length) return Math.max.apply(null, u.map(s => s.peso));
+    if (maquina.peso_inicial !== null && maquina.peso_inicial !== undefined) return maquina.peso_inicial;
+    return null;
+  }
+
+  // Las series de calentamiento según cuántas: [fracción del peso, reps].
+  const ESCALERAS = {
+    1: [[0.5, 10]],
+    2: [[0.5, 10], [0.7, 5]],
+    3: [[0.4, 10], [0.6, 6], [0.8, 3]],
+  };
+
+  /* Las series de calentamiento antes de `peso`, redondeadas a lo que suma
+     cada toque de la máquina. Nada en cardio ni con el peso del cuerpo (el
+     número es el lastre: la mitad del lastre no calienta nada), y nada si el
+     peso es tan bajo que no hay escalones que subir (menos de 4 toques).
+     Cuántas: las que diga la máquina; si no dice, 1 en aislamiento y 2 en lo
+     demás. Sin repetir un peso ni llegar al de trabajo. */
+  function calentamientos(maquina, peso) {
+    if (!maquina || maquina.unidad === 'cardio' || maquina.unidad === 'corporal') return [];
+    const paso = Number(maquina.incremento) || (maquina.unidad === 'lb' ? 5 : maquina.unidad === 'placa' ? 1 : 2.5);
+    if (!peso || peso < paso * 4) return [];
+    const fijadas = maquina.calentamientos;
+    const n = fijadas !== null && fijadas !== undefined && fijadas !== '' ? Math.max(0, Math.min(3, Number(fijadas)))
+      : maquina.tipo === 'aislamiento' ? 1 : 2;
+    const salida = [];
+    for (const [fraccion, reps] of ESCALERAS[n] || []) {
+      const p = Math.round(Math.round((peso * fraccion) / paso) * paso * 100) / 100;
+      if (p <= 0 || p >= peso || salida.some(x => x.peso === p)) continue;
+      salida.push({ peso: p, reps, porcentaje: Math.round(fraccion * 100) });
+    }
+    return salida;
+  }
+
+  const DESCANSO_POR_TIPO = { compuesto: 150, aislamiento: 75 };
+
+  /* Cuánto descansar y por qué: lo de la máquina si se puso; si no, según el
+     tipo (lo compuesto pide más para rendir en la serie siguiente); si no, el
+     general de Ajustes. */
+  function descansoSugerido(maquina, ajustes) {
+    if (maquina && maquina.descanso) return { segundos: maquina.descanso, motivo: 'el de esta máquina' };
+    const tipo = maquina && maquina.tipo;
+    if (DESCANSO_POR_TIPO[tipo]) return { segundos: DESCANSO_POR_TIPO[tipo], motivo: 'por ser ' + tipo };
+    return { segundos: (ajustes && ajustes.descanso) || 90, motivo: 'el general de Ajustes' };
+  }
+
+  /* «3-1-1» explicado y cuánto dura una serie a ese ritmo: el tiempo del
+     recorrido. Null sin ritmo o con uno que no se entiende. */
+  function textoTempo(tempo, reps) {
+    const m = /^(\d{1,2})-(\d{1,2})-(\d{1,2})$/.exec(String(tempo || ''));
+    if (!m) return null;
+    const [baja, pausa, sube] = m.slice(1).map(Number);
+    const porRep = baja + pausa + sube;
+    const n = Number(reps) || 0;
+    return {
+      porRep,
+      serie: n ? porRep * n : null,
+      texto: 'Baja en ' + baja + ' s' + (pausa ? ', pausa ' + pausa + ' s' : ', sin pausa') + ', sube en ' + sube + ' s',
+    };
+  }
+
+  // ── Lo que propone el asistente ─────────────────────────────────────────────
+
+  /* La comida que se guarda al aplicar una propuesta del asistente: una
+     comida normal, estimada, con el id que puso el servidor (aplicarla dos
+     veces es reenviar la misma). Sin hora, la de ahora. */
+  function comidaDePropuesta(p, ahora) {
+    ahora = ahora || new Date();
+    let hecha = ahora;
+    if (p.hora && /^\d{2}:\d{2}$/.test(p.hora) && p.fecha) {
+      const [a, mes, d] = p.fecha.split('-').map(Number);
+      const [h, mi] = p.hora.split(':').map(Number);
+      hecha = new Date(a, mes - 1, d, h, mi);
+    }
+    const kcal = Number(p.kcal) || 0;
+    return {
+      id: p.comida_id, fecha: p.fecha, hecha: hecha.toISOString(),
+      momento: momentoPorHora(hecha.getHours()), descripcion: p.descripcion, estado: 'estimada',
+      kcal, kcal_min: Math.round(kcal * 0.8), kcal_max: Math.round(kcal * 1.2),
+      proteina: p.proteina === null || p.proteina === undefined ? null : Number(p.proteina),
+      carbohidratos: p.carbohidratos === null || p.carbohidratos === undefined ? null : Number(p.carbohidratos),
+      grasa: p.grasa === null || p.grasa === undefined ? null : Number(p.grasa),
+      detalle: [], supuestos: 'Estimada por el asistente con lo que le dijiste; no es exacta.',
     };
   }
 
@@ -908,6 +1020,7 @@
     textoCantidad, leerCantidad, ingredientesDeEstimacion, ingredientesDeComida, comidaDePlatillo,
     conBaseComplemento, itemDeComplemento, complementosDeComida, ponerComplemento, comidaDeComplemento,
     diaSemana, seguimientoPlan, comidaDeOpcion, textoDias,
+    esCalentamiento, trabajo, pesoDeTrabajo, calentamientos, descansoSugerido, textoTempo, comidaDePropuesta,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Nucleo;
   else raiz.Nucleo = Nucleo;

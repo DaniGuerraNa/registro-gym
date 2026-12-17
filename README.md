@@ -19,6 +19,14 @@ un aparato que diste de alta en él.
   una máquina: sale lo de la última vez, ajustas con − / + y «Guardar serie».
   Empieza el descanso. Rutinas («Pierna»: las máquinas en su orden, con
   «Siguiente»), cardio (minutos, km, kcal) y progreso por máquina con tus marcas.
+  Antes de la primera serie, el calentamiento sugerido (se apunta de un toque y
+  no cuenta como serie de trabajo), el descanso que toca y el ritmo de la
+  repetición, con cuánto dura una serie.
+- **Claude, tu asistente.** Una pestaña para preguntarle por tus rutinas, tus
+  descansos o cómo hacer un ejercicio, o para decirle lo que comiste. Conoce tus
+  máquinas, rutinas, pesos y lo comido hoy. Propone (una comida estimada, un
+  cambio en una rutina o en una máquina) y tú aplicas cada propuesta con un
+  botón: 🔴 nunca cambia nada solo.
 - **Comida.** Platillos que comes casi igual (pesados una vez, se registran de
   un toque y se ajustan con − / +), complementos (tortillas, un refresco…) que se
   suman a una comida, y comida suelta: escribe o haz una foto, «Estimar» y
@@ -114,7 +122,9 @@ actualizar la app no toca esa carpeta.
 
 Qué sale de tu máquina: sólo lo que se le pregunta a Claude con tu cuenta
 (`claude -p`, sin herramientas: no lee archivos ni ejecuta nada) al estimar una
-comida, leer una foto de máquinas o leer y preguntar sobre tu plan. Nada más.
+comida, leer una foto de máquinas, leer y preguntar sobre tu plan o hablar con
+el asistente (que lleva tus máquinas, rutinas, últimas sesiones, lo comido hoy,
+tus objetivos y los últimos mensajes). Nada más.
 
 ## Catálogo e imágenes
 
@@ -175,6 +185,35 @@ forma). Para Chromium: `uv run playwright install chromium`.
 - **Registrar un platillo, un complemento o una opción del plan es guardar una
   comida normal** (con de dónde salió). Editar el platillo o el plan después no
   cambia lo ya comido.
+- **El asistente propone; no cambia nada.** Contesta con lo que la app sabe y,
+  como mucho, propone de una lista cerrada: una comida, una rutina o una
+  máquina. El servidor descarta lo que no se puede aplicar tal cual (ids que no
+  existen, cifras absurdas, cambios que no cambian nada) sin romper la
+  respuesta, y cada propuesta se aplica con un botón por el mismo camino que
+  hacerlo a mano (la cola de siempre), así que un cambio del asistente se
+  deshace o se corrige igual que cualquier otro. Los ids de lo que crea (la
+  comida, la rutina nueva) los pone el servidor al proponerlo: aplicar dos
+  veces la misma propuesta no duplica nada.
+- **Hablar con el asistente necesita red; aplicar sus propuestas, no.** Una
+  pregunta encolada sin cobertura se contestaría cuando ya no importa (en el
+  gimnasio, la duda es ahora), y la respuesta tarda segundos: se dice claro
+  que hace falta red y lo escrito no se pierde. La pregunta lleva el id del
+  teléfono: reenviarla tras un corte devuelve la respuesta guardada sin
+  volver a preguntar. Lo que se aplica sí va por la cola, como todo.
+- **Para qué entrenas es un ajuste, no está en el código.** El asistente lee
+  tu objetivo («hipertrofia; vengo de fuerza») de Ajustes: la app la usan
+  otras personas y cada una entrena para lo suyo. Vacío, el asistente lo
+  pregunta si le hace falta.
+- **El calentamiento se guarda, pero no cuenta.** Es una serie de verdad (se
+  ve en el día y se puede corregir), marcada aparte: «la última vez», las
+  marcas, el progreso, la rutina hecha y el peso que se propone son de las
+  series de trabajo. Si contara, la primera serie de cada día propondría
+  40 kg en vez de los 100 que toca. Se sugiere sobre el peso de trabajo
+  (≈50 % × 10 y ≈70 % × 5, redondeado a lo que suma cada toque); en cardio y
+  con el peso del cuerpo no se sugiere (la mitad del lastre no calienta).
+- **El descanso sugerido dice de dónde sale**: el de la máquina si lo pusiste;
+  si no, 2:30 en lo compuesto y 1:15 en lo de aislamiento (lo compuesto pide
+  más para rendir en la serie siguiente); si no, el de Ajustes.
 - **El service worker precarga toda la cáscara**, y una prueba compara la
   precarga con lo que carga la página: con que falte un archivo, abrir la app
   sin cobertura se queda a medias.

@@ -1,6 +1,6 @@
 [project]
 name = "registro-gym"
-version = "0.5.1"
+version = "0.6.0"
 description = "Registro de gimnasio y comida, pensado para el teléfono"
 requires-python = ">=3.11"
 dependencies = [

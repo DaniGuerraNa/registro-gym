@@ -7,17 +7,18 @@ id: registro-gym
 nombre: Registro de gimnasio y comida
 # major.minor y entre comillas: la etiqueta del repositorio es v<version>.
 # Tiene que casar con __version__ (lo comprueba una prueba).
-version: "0.5"
+version: "0.6"
 descripcion: >
   App para el teléfono (sin tienda, se instala desde el navegador) que
   registra series en el gimnasio en dos toques y lo que comes, también sin
   cobertura. Catálogo de máquinas con imágenes libres, calorías desde una
-  frase o una foto, y seguimiento del plan de alimentación de tu nutriólogo.
-  Usa Claude Code de quien la instala para estimar y leer el plan.
+  frase o una foto, seguimiento del plan de alimentación de tu nutriólogo y
+  un asistente para hablar de tus rutinas y lo que comes (propone; tú aplicas).
+  Usa Claude Code de quien la instala para estimar, leer el plan y contestar.
 
 requiere:
   # uv crea su entorno de Python. Sin claude funciona todo menos estimar,
-  # leer fotos y leer el plan.
+  # leer fotos, leer el plan y el asistente.
   binarios: [uv]
 
 instalar: install.sh

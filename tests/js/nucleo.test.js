@@ -614,3 +614,88 @@ test('descartar lo leído del plan va a su ruta y no cambia lo que se pinta', ()
   assert.deepEqual(e.planes, base.planes);
   assert.equal(e.plan, null);
 });
+
+// ── Calentamiento, descanso y ritmo (0.6) ─────────────────────────────────────
+
+test('antes de 100 kg se calienta con 50 × 10 y 70 × 5, redondeados a lo que suma cada toque', () => {
+  const m = { unidad: 'kg', incremento: 2.5 };
+  assert.deepEqual(N.calentamientos(m, 100), [{ peso: 50, reps: 10, porcentaje: 50 }, { peso: 70, reps: 5, porcentaje: 70 }]);
+  // 61 kg: el 50 % (30,5) y el 70 % (42,7) caen en el toque más cercano.
+  assert.deepEqual(N.calentamientos(m, 61).map(c => c.peso), [30, 42.5]);
+  assert.deepEqual(N.calentamientos({ unidad: 'lb', incremento: 5 }, 135).map(c => c.peso), [70, 95]);
+});
+
+test('el aislamiento calienta con una serie y lo que diga la máquina manda', () => {
+  assert.equal(N.calentamientos({ unidad: 'kg', incremento: 2.5, tipo: 'aislamiento' }, 40).length, 1);
+  assert.deepEqual(N.calentamientos({ unidad: 'kg', incremento: 2.5, calentamientos: 0 }, 100), []);
+  assert.deepEqual(N.calentamientos({ unidad: 'kg', incremento: 2.5, calentamientos: 3 }, 100).map(c => [c.peso, c.reps]),
+                   [[40, 10], [60, 6], [80, 3]]);
+});
+
+test('no hay calentamiento en cardio, con el peso del cuerpo ni con un peso muy bajo', () => {
+  assert.deepEqual(N.calentamientos({ unidad: 'cardio', incremento: 5 }, 30), []);
+  assert.deepEqual(N.calentamientos({ unidad: 'corporal', incremento: 2.5 }, 20), []);
+  assert.deepEqual(N.calentamientos({ unidad: 'kg', incremento: 2.5 }, 7.5), []);
+  assert.deepEqual(N.calentamientos({ unidad: 'kg', incremento: 2.5 }, 0), []);
+  // En una pila de placas, sin repetir el mismo pasador dos veces.
+  assert.deepEqual(N.calentamientos({ unidad: 'placa', incremento: 1 }, 4).map(c => c.peso), [2, 3]);
+});
+
+test('el peso de trabajo es la última serie de trabajo de hoy o la más pesada de la última vez', () => {
+  assert.equal(N.pesoDeTrabajo(prensa, []), 42.5);
+  const hoy = [{ maquina_id: 'm1', peso: 45, reps: 6 }, { maquina_id: 'm1', peso: 20, reps: 10, calentamiento: 1 }];
+  assert.equal(N.pesoDeTrabajo(prensa, hoy), 45);
+  assert.equal(N.pesoDeTrabajo({ id: 'n', ultima: null, peso_inicial: null }, []), null);
+});
+
+test('el calentamiento no es la última serie de hoy, ni una marca, ni hace hecha una máquina de la rutina', () => {
+  const cal = [{ maquina_id: 'm1', peso: 20, reps: 10, calentamiento: 1 }];
+  assert.deepEqual(N.propuesta(prensa, cal), { peso: 40, reps: 10, origen: 'ultima' });
+  const conTrabajo = [{ maquina_id: 'm1', peso: 47.5, reps: 5, calentamiento: 1 }];
+  assert.equal(N.esMarca(prensa, 45, 5, conTrabajo), 'peso');
+  const er = N.estadoRutina({ maquinas: ['m1'] }, [prensa], cal);
+  assert.equal(er.hechas, 0);
+  assert.equal(N.resumenHoy({ series_hoy: cal }).series, 0);
+  // Al pasar la medianoche, «la última vez» se rehace sin el calentamiento.
+  const e = N.avanzarDia({ hoy: '2026-11-05', maquinas: [prensa], series_hoy: cal.concat([{ maquina_id: 'm1', peso: 45, reps: 8 }]),
+                           comidas_hoy: [], historial: [] }, '2026-11-06');
+  assert.deepEqual(e.maquinas[0].ultima.series, [{ peso: 45, reps: 8 }]);
+  assert.equal(e.historial[0].series, 1);
+});
+
+test('el descanso sugerido es el de la máquina, si no el de su tipo, si no el general, y dice por qué', () => {
+  assert.deepEqual(N.descansoSugerido({ descanso: 100, tipo: 'compuesto' }, { descanso: 90 }), { segundos: 100, motivo: 'el de esta máquina' });
+  assert.deepEqual(N.descansoSugerido({ descanso: null, tipo: 'compuesto' }, { descanso: 90 }), { segundos: 150, motivo: 'por ser compuesto' });
+  assert.deepEqual(N.descansoSugerido({ descanso: null, tipo: 'aislamiento' }, { descanso: 90 }), { segundos: 75, motivo: 'por ser aislamiento' });
+  assert.deepEqual(N.descansoSugerido({ descanso: null, tipo: null }, { descanso: 120 }), { segundos: 120, motivo: 'el general de Ajustes' });
+});
+
+test('el ritmo 3-1-1 se explica y da el tiempo del recorrido de una serie', () => {
+  assert.deepEqual(N.textoTempo('3-1-1', 10), { porRep: 5, serie: 50, texto: 'Baja en 3 s, pausa 1 s, sube en 1 s' });
+  assert.equal(N.textoTempo('2-0-1', 8).texto, 'Baja en 2 s, sin pausa, sube en 1 s');
+  assert.equal(N.textoTempo('lento', 8), null);
+  assert.equal(N.textoTempo(null, 8), null);
+});
+
+// ── Lo que propone el asistente ───────────────────────────────────────────────
+
+test('aplicar la comida que propone el asistente es guardar una comida estimada con su id y su hora', () => {
+  const c = N.comidaDePropuesta({ comida_id: 'c1', fecha: '2026-12-16', hora: '14:30', descripcion: 'Tacos',
+                                  kcal: 520, proteina: 22, carbohidratos: 68, grasa: 18 });
+  assert.equal(c.id, 'c1');
+  assert.equal(c.estado, 'estimada');
+  assert.equal(c.momento, 'comida');
+  assert.equal(new Date(c.hecha).getHours(), 14);
+  assert.deepEqual([c.kcal, c.kcal_min, c.kcal_max, c.proteina], [520, 416, 624, 22]);
+  assert.deepEqual(N.peticion({ tipo: 'comida.crear', datos: c }), { metodo: 'POST', ruta: '/api/comidas' });
+});
+
+test('marcar una propuesta va por la cola y lo aplicado ya no se descarta', () => {
+  const base = { hoy: '2026-12-16', maquinas: [], series_hoy: [], comidas_hoy: [],
+                 asistente: [{ id: 'r1', rol: 'claude', propuestas: [{ estado: 'pendiente' }, { estado: 'aplicada' }] }] };
+  const op = { tipo: 'asistente.propuesta', datos: { id: 'r1', indice: 0, estado: 'aplicada' } };
+  assert.deepEqual(N.peticion(op), { metodo: 'PUT', ruta: '/api/asistente/mensajes/r1/propuestas/0' });
+  const e = N.aplicar(N.aplicar(base, op), { tipo: 'asistente.propuesta', datos: { id: 'r1', indice: 1, estado: 'descartada' } });
+  assert.deepEqual(e.asistente[0].propuestas.map(p => p.estado), ['aplicada', 'aplicada']);
+  assert.equal(base.asistente[0].propuestas[0].estado, 'pendiente');
+});

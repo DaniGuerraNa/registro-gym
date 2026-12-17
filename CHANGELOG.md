@@ -1,5 +1,41 @@
 # Cambios
 
+## 0.6.0 — 2026-12-16
+
+### Qué tienes que hacer
+
+- Nada para que siga funcionando: tu base gana sola lo nuevo al arrancar y
+  todo lo que habías registrado se queda como estaba.
+- Para que el asistente te aconseje bien, dile una vez para qué entrenas: en
+  la pestaña **Claude**, «Para qué entrenas» → «Cambiar» (por ejemplo
+  «hipertrofia; vengo de meses entrenando fuerza»).
+
+### Nuevo
+
+- **Pestaña Claude**: un asistente que conoce tus máquinas, tus rutinas, tus
+  últimas sesiones y lo que llevas comido. Pregúntale («¿cuánto descanso
+  aquí?», «optimiza mi rutina de pierna») o dile lo que comiste («dos tacos
+  de pastor y un refresco»), escribiendo o con el micrófono del teclado.
+  Nunca cambia nada solo: propone, y tú aplicas cada propuesta con un botón
+  (una comida estimada, el orden o el nombre de una rutina, o el descanso,
+  el ritmo, el tipo o el calentamiento de una máquina). Hablar con él
+  necesita red; aplicar lo que propone, no.
+- **Calentamiento**: antes de tu primera serie, la máquina te sugiere 1 o 2
+  series de calentamiento (≈50 % × 10 y ≈70 % × 5 de tu peso de trabajo) y
+  las apuntas de un toque. No cuentan en «la última vez», tus marcas, tu
+  progreso ni lo que se te propone.
+- **Cómo se hace cada máquina**: en su ficha, si es compuesto o de
+  aislamiento, el ritmo de la repetición («3-1-1»: baja, pausa, sube) y
+  cuántas series de calentamiento. La pantalla de la máquina enseña el
+  descanso que toca y por qué, y cuánto dura una serie a ese ritmo.
+
+### Qué cambia en lo que ya usabas
+
+- Si una máquina no tiene descanso propio, el temporizador ya no usa siempre
+  el general: 2:30 si es compuesta, 1:15 si es de aislamiento y, si no lo
+  has dicho, el de Ajustes como antes.
+- La barra de abajo tiene cinco pestañas.
+
 ## 0.5.1 — 2026-12-16
 
 ### Qué cambia en lo que ya usabas

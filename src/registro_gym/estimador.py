@@ -153,10 +153,11 @@ ESQUEMA_MAQUINAS = {
 
 
 def _preguntar(sistema: str, esquema: dict, texto: str, imagen: Path | None,
-               documento: Path | None = None) -> tuple[dict, float]:
+               documento: Path | None = None, tope: int | None = None) -> tuple[dict, float]:
     """Una llamada a `claude -p` con salida estructurada. Devuelve (datos, segundos).
 
-    `documento` es un PDF: va como bloque `document`."""
+    `documento` es un PDF: va como bloque `document`. `tope`, en segundos; si
+    no se da, el de las estimaciones."""
     claude = ruta_claude()
     if not claude:
         raise EstimacionFallida("no encuentro el programa `claude` en esta máquina")
@@ -179,7 +180,7 @@ def _preguntar(sistema: str, esquema: dict, texto: str, imagen: Path | None,
     entrada = json.dumps({"type": "user", "message": {"role": "user", "content": bloques}}) + "\n"
     entorno = {**os.environ, "PATH": os.pathsep.join(
         [*(str(Path(d).expanduser()) for d in _BIN_DE_USUARIO), os.environ.get("PATH", "")])}
-    tope = config.tope_estimacion()
+    tope = tope or config.tope_estimacion()
     t0 = time.monotonic()
     try:
         r = subprocess.run(linea, input=entrada, capture_output=True, text=True, timeout=tope,

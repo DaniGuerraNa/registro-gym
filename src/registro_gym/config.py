@@ -99,6 +99,12 @@ def tope_estimacion() -> int:
     return int(os.environ.get("REGISTRO_GYM_TOPE_ESTIMACION", 90))
 
 
+def tope_asistente() -> int:
+    """Segundos máximos que se espera al asistente: lleva más contexto que una
+    estimación (máquinas, rutinas, sesiones, la conversación)."""
+    return int(os.environ.get("REGISTRO_GYM_TOPE_ASISTENTE", 90))
+
+
 def tope_peticion() -> int:
     """Bytes máximos de una petición. El teléfono reduce las fotos a ~300 KB
     antes de subirlas; esto sólo existe para que un envío roto o ajeno no

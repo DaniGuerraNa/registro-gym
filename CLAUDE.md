@@ -53,6 +53,16 @@ cada decisión está en `README.md`, «Decisiones».
   es texto libre: el prompt la ata a las opciones elegidas, sin opciones la
   pone el servidor, y la app no la presenta como parte del plan. No prometas
   más de eso.
+- 🔴 **El asistente propone; nunca aplica** (`asistente.py`). Lista cerrada de
+  propuestas (`asistente.TIPOS`: comida, rutina, máquina), cada una validada
+  en el servidor (ids que existen, rangos; lo demás se descarta sin romper la
+  respuesta) y aplicada en el teléfono con un botón por `operar()`, con los
+  endpoints de siempre. Un tipo nuevo, o que algo se aplique sin ese botón,
+  es otra decisión: no se cuela por el prompt.
+- **El calentamiento no es trabajo**: las series con `calentamiento = 1` no
+  cuentan en la última vez, marcas, progreso, historial, rutina hecha ni lo
+  que se propone. Todo lo nuevo que lea `series` las excluye (servidor:
+  `calentamiento = 0`; teléfono: `Nucleo.trabajo`).
 - 🔴 **El original del plan es un dato de salud.** Leído y sin confirmar espera
   en `planes/pendientes/`; se borra al descartar, si leer falla y, olvidado,
   al día. Borrar un plan borra su original (salvo que otro lo comparta).

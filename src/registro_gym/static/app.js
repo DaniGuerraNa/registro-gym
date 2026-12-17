@@ -261,7 +261,7 @@
   function vacio(hoy) {
     return { hoy, maquinas: [], series_hoy: [], comidas_hoy: [], totales_hoy: N.totales([]),
              frecuentes: [], rutinas: [], platillos: [], complementos: [], historial: [], ajustes: { descanso: 90 }, semana: null,
-             plan: null, planes: [] };
+             plan: null, planes: [], asistente: [] };
   }
 
   function recomponer() {
@@ -314,6 +314,11 @@
             if (que === 'ok') {
               await A.quitar(entrada.clave);
               cola = cola.filter(c => c.clave !== entrada.clave);
+              // Ya está en el servidor, pero `servidor` aún es el de antes
+              // hasta que llegue /api/estado: sin esto, cualquier cambio
+              // hecho mientras tanto repintaba sin él (la propuesta aplicada
+              // volvía a ofrecer «Aplicar» un instante).
+              if (servidor) servidor = N.aplicar(servidor, entrada.op);
             } else if (que === 'apartar') {
               const m = motivo(r);
               await A.apartar(entrada.clave, m);
@@ -383,6 +388,7 @@
     pintarGym();
     pintarComida();
     pintarProgreso();
+    pintarAsistente();
     pintarAjustes();
     if (serieAbierta) pintarHojaSerie();
   }
@@ -393,7 +399,9 @@
     for (const b of $$('.pestana')) b.classList.toggle('activa', b.dataset.vista === v);
     $('#titulo').textContent = $('#vista-' + v).dataset.titulo;
     try { localStorage.setItem('vista', v); } catch (e) { /* nada */ }
-    window.scrollTo(0, 0);
+    // Una conversación se lee desde lo último.
+    if (v === 'claude') bajarAlFinal();
+    else window.scrollTo(0, 0);
   }
 
   // ── Gym ────────────────────────────────────────────────────────────────────
@@ -402,8 +410,14 @@
     return estado.series_hoy.filter(s => s.maquina_id === maquinaId);
   }
 
+  /* Las de trabajo: lo que cuenta («serie 3», «hecha», marcas). El
+     calentamiento se ve, pero no cuenta (Nucleo.trabajo). */
+  function trabajoDe(maquinaId) {
+    return N.trabajo(seriesDe(maquinaId));
+  }
+
   function lineaMaquina(m) {
-    const hoy = seriesDe(m.id);
+    const hoy = trabajoDe(m.id);
     if (hoy.length) return 'Hoy: ' + N.resumenSeries(hoy, m.unidad);
     if (m.ultima) return N.haceDias(m.ultima.fecha, estado.hoy) + ': ' + N.resumenSeries(m.ultima.series, m.unidad);
     if (m.peso_inicial !== null && m.peso_inicial !== undefined) {
@@ -460,7 +474,7 @@
 
     const q = plano(busqueda);
     let lista = estado.maquinas.filter(m =>
-      (!filtroGrupo || (filtroGrupo === 'hoy' ? seriesDe(m.id).length > 0 : m.grupo === filtroGrupo)) &&
+      (!filtroGrupo || (filtroGrupo === 'hoy' ? trabajoDe(m.id).length > 0 : m.grupo === filtroGrupo)) &&
       (!q || plano(m.nombre).indexOf(q) >= 0 || plano(m.notas).indexOf(q) >= 0));
     lista = lista.slice().sort((a, b) =>
       (GRUPOS.indexOf(a.grupo || 'otro') - GRUPOS.indexOf(b.grupo || 'otro')) ||
@@ -475,7 +489,7 @@
         grupoActual = m.grupo || 'otro';
         html += '<li class="grupo-titulo">' + esc(grupoActual === 'otro' && !m.grupo ? 'Sin grupo' : grupoActual) + '</li>';
       }
-      const n = seriesDe(m.id).length;
+      const n = trabajoDe(m.id).length;
       html += '<li><button type="button" class="maquina' + (n ? ' hecha' : '') + '" data-maquina="' + esc(m.id) + '">' +
         miniatura(m) +
         '<span class="m-texto"><span class="m-nombre">' + (rutina ? (i + 1) + '. ' : '') + esc(m.nombre) + '</span>' +
@@ -673,7 +687,8 @@
   function pintarHojaSerie() {
     const m = maquinaAbierta();
     if (!m) return;
-    const hoy = seriesDe(m.id);
+    const todas = seriesDe(m.id);
+    const hoy = N.trabajo(todas);
     const u = m.ultima;
     const ultima = $('#s-ultima');
     if (u && u.series.length) {
@@ -693,6 +708,8 @@
 
     const editando = serieAbierta.editando;
     const cardio = m.unidad === 'cardio';
+    pintarCalentamiento(m, todas, hoy, editando);
+    pintarComoSeHace(m);
     $('#s-guardar').textContent = editando ? 'Guardar cambios'
       : cardio ? (hoy.length ? 'Guardar otra vez' : 'Guardar cardio') : 'Guardar serie ' + (hoy.length + 1);
     $('#s-edicion').hidden = !editando;
@@ -704,11 +721,14 @@
     }
 
     const caja = $('#s-hoy');
-    if (hoy.length) {
-      caja.innerHTML = '<span class="ultima-etq">Hoy · toca ' + (hoy.length === 1 ? 'para corregir' : 'una para corregirla') +
+    if (todas.length) {
+      // Numeradas sólo las de trabajo: el calentamiento sale como «Cal.».
+      let n = 0;
+      caja.innerHTML = '<span class="ultima-etq">Hoy · toca ' + (todas.length === 1 ? 'para corregir' : 'una para corregirla') +
         '</span><div class="chips">' +
-        hoy.map((s, i) => '<button type="button" class="chip' + (s.id === editando ? ' activa' : '') + '" data-editar-serie="' +
-          esc(s.id) + '">' + (cardio ? '' : (i + 1) + 'ª · ') + esc(N.textoSerie(s, m.unidad)) + '</button>').join('') + '</div>';
+        todas.map(s => '<button type="button" class="chip' + (s.id === editando ? ' activa' : '') + '" data-editar-serie="' +
+          esc(s.id) + '">' + (cardio ? '' : N.esCalentamiento(s) ? 'Cal. · ' : (++n) + 'ª · ') +
+          esc(N.textoSerie(s, m.unidad)) + '</button>').join('') + '</div>';
     } else {
       caja.innerHTML = '';
     }
@@ -730,6 +750,53 @@
         $('#s-siguiente-texto').textContent = er.siguiente ? 'Siguiente: ' + er.siguiente.nombre : 'Terminar la rutina';
       }
     }
+  }
+
+  /* El calentamiento sugerido, antes de la primera serie de trabajo del día:
+     un toque lo apunta, marcado como calentamiento. Con la primera serie de
+     trabajo ya no hace falta y se quita. */
+  function pintarCalentamiento(m, todas, trabajoHoy, editando) {
+    const caja = $('#s-calentar');
+    const peso = N.pesoDeTrabajo(m, estado.series_hoy);
+    const lista = trabajoHoy.length || editando ? [] : N.calentamientos(m, peso);
+    caja.hidden = !lista.length;
+    if (!lista.length) { caja.innerHTML = ''; return; }
+    const hechas = todas.length - trabajoHoy.length;
+    caja.innerHTML = '<span class="ultima-etq">Calentamiento antes de ' + esc(N.textoPeso(peso, m.unidad)) +
+      ' · toca para apuntarlo</span><div class="chips">' +
+      lista.map((c, i) => '<button type="button" class="chip' + (i < hechas ? ' hecha' : '') + '" data-calentar="' + i + '">' +
+        (i < hechas ? '✓ ' : '') + esc(N.textoSerie(c, m.unidad)) + '</button>').join('') + '</div>';
+  }
+
+  /* Cuánto se descansará y por qué, y el ritmo con el tiempo de una serie. */
+  function pintarComoSeHace(m) {
+    const caja = $('#s-como');
+    if (m.unidad === 'cardio') { caja.hidden = true; return; }
+    const d = N.descansoSugerido(m, estado.ajustes);
+    const reps = Math.round(leerNumero($('#s-reps').value) || 0);
+    const t = N.textoTempo(m.tempo, reps);
+    caja.hidden = false;
+    caja.innerHTML = 'Descanso <b>' + esc(N.reloj(d.segundos)) + '</b> · ' + esc(d.motivo) +
+      (t ? '<br>Ritmo <b>' + esc(m.tempo) + '</b>: ' + esc(t.texto) +
+           (t.serie ? ' · unos ' + t.serie + ' s por serie de ' + reps : '') : '');
+  }
+
+  function apuntarCalentamiento(i) {
+    const m = maquinaAbierta();
+    if (!m) return undefined;
+    return unaVez('calentar:' + m.id + ':' + i, 1500, async () => {
+      alDia();
+      const todas = seriesDe(m.id);
+      const trabajoHoy = N.trabajo(todas);
+      const c = N.calentamientos(m, N.pesoDeTrabajo(m, estado.series_hoy))[i];
+      if (!c || trabajoHoy.length || i < todas.length - trabajoHoy.length) return false;
+      const id = uid();
+      await operar('serie.crear', { id, maquina_id: m.id, fecha: estado.hoy, hecha: new Date().toISOString(),
+                                    peso: c.peso, reps: c.reps, calentamiento: 1 });
+      vibrar(15);
+      avisar('Calentamiento apuntado · ' + N.textoSerie(c, m.unidad), 'Deshacer', () => operar('serie.borrar', { id }));
+      return true;
+    })();
   }
 
   function pasoDe(m, campo) {
@@ -796,10 +863,10 @@
     }
     const marca = N.esMarca(m, peso, reps, estado.series_hoy);
     const id = uid();
-    const n = seriesDe(m.id).length + 1;
+    const n = trabajoDe(m.id).length + 1;
     await operar('serie.crear', { id, maquina_id: m.id, fecha: estado.hoy, hecha: new Date().toISOString(), peso, reps });
     vibrar(marca ? [40, 60, 40] : 25);
-    iniciarDescanso(m.descanso || (estado.ajustes && estado.ajustes.descanso) || 90);
+    iniciarDescanso(N.descansoSugerido(m, estado.ajustes).segundos);
     const texto = marca === 'peso' ? '¡Marca! Nunca habías movido tanto aquí'
       : marca === 'rm' ? '¡Marca! Tu mejor serie en esta máquina'
       : 'Serie ' + n + ' guardada';
@@ -817,7 +884,7 @@
                                     hecha: new Date(base + i * 1000).toISOString(), peso: s.peso, reps: s.reps });
     }
     vibrar(25);
-    const ids = seriesDe(m.id).map(s => s.id);
+    const ids = trabajoDe(m.id).map(s => s.id);
     avisar(m.ultima.series.length + ' series guardadas', 'Deshacer', async () => {
       for (const id of ids) await operar('serie.borrar', { id });
     });
@@ -926,6 +993,22 @@
   let fotoMaquina = null;
   let quitarFotoMaquina = false;
   let unidadMaquina = 'kg';
+  let tipoMaquina = '';
+
+  const NOTAS_TIPO = {
+    '': 'Sin indicar, descansas lo general de Ajustes y calientas con 2 series.',
+    compuesto: 'Varias articulaciones y mucho peso (prensa, press, remo): descanso de 2:30 y 2 series de calentamiento.',
+    aislamiento: 'Una sola articulación (curl, extensión): descanso de 1:15 y 1 serie de calentamiento.',
+  };
+
+  function elegirTipo(t) {
+    tipoMaquina = t || '';
+    for (const b of $$('#m-tipos .chip')) b.classList.toggle('activa', b.dataset.tipo === tipoMaquina);
+    $('#m-tipo-nota').textContent = NOTAS_TIPO[tipoMaquina];
+    // Vacío, el descanso es el sugerido: se dice cuál.
+    const d = N.descansoSugerido({ tipo: tipoMaquina || null }, estado.ajustes);
+    $('#f-maquina').descanso.placeholder = 'auto: ' + N.reloj(d.segundos);
+  }
 
   const NOTAS_UNIDAD = {
     kg: '', lb: '',
@@ -944,6 +1027,7 @@
     // Después del cardio no hay descanso que contar; y una caminadora sin
     // grupo es, casi seguro, cardio.
     $('#m-descanso').hidden = u === 'cardio';
+    $('#m-como').hidden = u === 'cardio';
     const f = $('#f-maquina');
     if (u === 'cardio' && !f.grupo.value) f.grupo.value = 'cardio';
   }
@@ -962,7 +1046,10 @@
     f.grupo.value = m ? (m.grupo || '') : (filtroGrupo && filtroGrupo !== 'hoy' ? filtroGrupo : '');
     f.notas.value = m ? (m.notas || '') : '';
     f.descanso.value = m && m.descanso ? m.descanso : '';
+    f.tempo.value = m && m.tempo ? m.tempo : '';
+    f.calentamientos.value = m && m.calentamientos !== null && m.calentamientos !== undefined ? m.calentamientos : '';
     elegirUnidad(m ? m.unidad : 'kg', !m);
+    elegirTipo(m ? m.tipo : '');
     if (m) f.incremento.value = N.numero(m.incremento);
     const url = m ? urlFoto(m.foto, m.id) : null;
     $('#m-foto-img').hidden = !url;
@@ -980,11 +1067,24 @@
     if (!nombre) { avisar('Ponle un nombre'); return false; }
     const incremento = leerNumero(f.incremento.value);
     const descansoM = leerNumero(f.descanso.value);
+    // Lo mismo que comprueba el servidor (gym.leer_tempo): mejor decirlo aquí
+    // que ver la ficha apartada en la cola.
+    const tempo = f.tempo.value.replace(/\s+/g, '');
+    if (tempo && (!/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(tempo) || tempo.split('-').some(x => Number(x) > 20))) {
+      avisar('El ritmo va como 3-1-1: segundos de bajada, pausa y subida'); return false;
+    }
+    const calent = leerNumero(f.calentamientos.value);
+    if (Number.isNaN(calent) || (calent !== null && (calent > 3 || calent % 1))) {
+      avisar('Series de calentamiento: de 0 a 3, o vacío para automático'); return false;
+    }
     const datos = {
       id: maquinaEditando || uid(), nombre, grupo: f.grupo.value, unidad: unidadMaquina,
       incremento: incremento && !isNaN(incremento) ? incremento : null,
       descanso: descansoM && !isNaN(descansoM) ? Math.round(descansoM) : null,
       notas: f.notas.value.trim(),
+      tempo: tempo ? tempo.split('-').map(Number).join('-') : null,
+      tipo: tipoMaquina || null,
+      calentamientos: calent,
     };
     if (quitarFotoMaquina && !fotoMaquina) datos.quitar_foto = true;
     const nueva = !maquinaEditando;
@@ -1311,8 +1411,12 @@
       }
       porMaquina.get(s.maquina_id).series.push(s);
     }
-    caja.innerHTML = '<h3>Gym ese día</h3>' + Array.from(porMaquina.values()).map(m =>
-      '<div class="sd-fila"><b>' + esc(m.nombre) + '</b><span>' + esc(N.resumenSeries(m.series, m.unidad)) + '</span></div>').join('');
+    caja.innerHTML = '<h3>Gym ese día</h3>' + Array.from(porMaquina.values()).map(m => {
+      const trabajo = N.trabajo(m.series);
+      const cal = m.series.length - trabajo.length;
+      const texto = [N.resumenSeries(trabajo, m.unidad), cal ? cal + ' de calentamiento' : ''].filter(Boolean).join(' · ');
+      return '<div class="sd-fila"><b>' + esc(m.nombre) + '</b><span>' + esc(texto) + '</span></div>';
+    }).join('');
   }
 
   async function irADia(fecha) {
@@ -2359,9 +2463,9 @@
         '<div class="cifra"><b>' + (s.kcal_media === null ? '–' : N.miles(s.kcal_media)) + '</b><span>kcal de media<br>(' +
         s.dias_con_comida + (s.dias_con_comida === 1 ? ' día)' : ' días)') + '</span></div>'
       : '<p class="nota">Sin conexión: el resumen de la semana se calcula en el servidor.</p>';
-    const con = estado.maquinas.filter(m => m.marca || seriesDe(m.id).length).map(m => {
+    const con = estado.maquinas.filter(m => m.marca || trabajoDe(m.id).length).map(m => {
       // Lo de hoy cuenta ya: la marca de hace un rato tiene que verse aquí.
-      const hoy = seriesDe(m.id);
+      const hoy = trabajoDe(m.id);
       const mk = m.marca || {};
       let peso = m.marca ? mk.peso_max : -1;
       let reps = 0;
@@ -2631,9 +2735,12 @@
         const input = $('#s-' + campo);
         const v = N.ajustar(leerNumero(input.value) || 0, pasoDe(m, campo), Number(paso.dataset.signo), campo === 'reps' ? 1 : 0);
         input.value = campo === 'reps' ? v : N.numero(v, campo === 'distancia' ? 2 : 1);
+        if (campo === 'reps') pintarComoSeHace(m);
         vibrar(8);
         return;
       }
+      const calentar = ev.target.closest('[data-calentar]');
+      if (calentar) { apuntarCalentamiento(Number(calentar.dataset.calentar)); return; }
       const copiar = ev.target.closest('[data-copiar]');
       if (copiar) {
         const m = maquinaAbierta();
@@ -2698,6 +2805,36 @@
     $('#m-unidades').addEventListener('click', ev => {
       const b = ev.target.closest('[data-unidad]');
       if (b) elegirUnidad(b.dataset.unidad, true);
+    });
+    $('#m-tipos').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-tipo]');
+      if (b) elegirTipo(b.dataset.tipo);
+    });
+
+    // Claude
+    $('#cl-form').addEventListener('submit', ev => { ev.preventDefault(); enviarAlAsistente(); });
+    $('#cl-texto').addEventListener('input', ev => {
+      try { localStorage.setItem(BORRADOR_CLAUDE, ev.target.value); } catch (e) { /* nada */ }
+    });
+    $('#cl-mensajes').addEventListener('click', ev => {
+      const aplicar = ev.target.closest('[data-cl-aplicar]');
+      if (aplicar) { aplicarPropuesta(aplicar.dataset.clAplicar); return; }
+      const descartar = ev.target.closest('[data-cl-descartar]');
+      if (descartar) descartarPropuesta(descartar.dataset.clDescartar);
+    });
+    $('#cl-objetivo-cambiar').addEventListener('click', () => {
+      const form = $('#cl-objetivo-form');
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        $('#cl-objetivo').value = (estado.ajustes && estado.ajustes.objetivo_entreno) || '';
+        $('#cl-objetivo').focus();
+      }
+    });
+    $('#cl-objetivo-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      await operar('ajustes.guardar', { objetivo_entreno: $('#cl-objetivo').value.trim() || null });
+      $('#cl-objetivo-form').hidden = true;
+      avisar('Guardado: Claude lo tendrá en cuenta');
     });
     $('#m-foto').addEventListener('change', async ev => {
       const archivo = ev.target.files[0];
@@ -3315,13 +3452,193 @@
     avisar('Plan borrado');
   }
 
+  // ── Claude: el asistente ───────────────────────────────────────────────────
+  //
+  // Hablar con él necesita red, como estimar una comida: la pregunta va
+  // directa (con un id del teléfono, así que reenviarla devuelve la respuesta
+  // guardada y no pregunta dos veces) y lo escrito no se pierde si falla.
+  // 🔴 Lo que propone no cambia nada hasta tocar «Aplicar», y aplicar es una
+  // operación normal de la cola (comida.crear, rutina.editar, maquina.editar),
+  // igual que si se hiciera a mano; funciona también sin cobertura.
+
+  const BORRADOR_CLAUDE = 'borrador-claude';
+  let enviandoAsistente = null;   // { id, texto } mientras contesta
+  let ultimoSinRespuesta = null;  // el id de lo que falló, para reenviarlo igual
+
+  function bajarAlFinal() {
+    requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  }
+
+  function estadoAsistente(texto) {
+    $('#cl-estado').hidden = !texto;
+    $('#cl-estado').textContent = texto || '';
+  }
+
+  function textoValor(clave, v) {
+    if (v === null || v === undefined || v === '') {
+      return { descanso: 'automático', tempo: 'sin indicar', tipo: 'sin indicar', calentamientos: 'automático',
+               notas: 'sin notas' }[clave] || '—';
+    }
+    if (clave === 'descanso') return N.reloj(v);
+    if (clave === 'calentamientos') return v + (v === 1 ? ' serie' : ' series');
+    return String(v);
+  }
+
+  const ETIQUETAS_CAMBIO = { descanso: 'Descanso', tempo: 'Ritmo', tipo: 'Tipo', calentamientos: 'Calentamiento',
+                             notas: 'Notas' };
+
+  function cambio(etq, antes, despues) {
+    return '<li><b>' + esc(etq) + ':</b> ' + (antes === null ? '' : '<span class="antes">' + esc(antes) + '</span> → ') +
+      esc(despues) + '</li>';
+  }
+
+  function htmlPropuesta(m, p, i) {
+    let titulo, cambios;
+    if (p.tipo === 'comida') {
+      titulo = 'Apuntar lo que comiste';
+      cambios = cambio('Comida', null, p.descripcion) +
+        cambio('Estimado', null, N.miles(p.kcal) + ' kcal' + (p.proteina !== null && p.proteina !== undefined
+          ? ' · P ' + N.numero(p.proteina, 0) + ' g · C ' + N.numero(p.carbohidratos, 0) + ' g · G ' + N.numero(p.grasa, 0) + ' g'
+          : '')) +
+        cambio('Cuándo', null, (p.fecha === estado.hoy ? 'hoy' : N.textoFecha(p.fecha, estado.hoy)) +
+          (p.hora ? ' a las ' + p.hora : ' (la hora a la que la apliques)'));
+    } else if (p.tipo === 'rutina') {
+      const a = p.antes;
+      titulo = a ? 'Rutina «' + a.nombre + '»' : 'Rutina nueva';
+      cambios = (a && a.nombre !== p.nombre ? cambio('Nombre', a.nombre, p.nombre) : a ? '' : cambio('Nombre', null, p.nombre)) +
+        (a && a.nombres.join('|') === p.nombres.join('|') ? ''
+          : cambio('Orden', a ? a.nombres.join(', ') : null, p.nombres.map((n, k) => (k + 1) + '. ' + n).join(', ')));
+    } else {
+      titulo = 'Máquina «' + p.nombre + '»';
+      cambios = Object.keys(p.cambios).map(k =>
+        cambio(ETIQUETAS_CAMBIO[k] || k, textoValor(k, p.antes[k]), textoValor(k, p.cambios[k]))).join('');
+    }
+    const clave = esc(m.id) + '|' + i;
+    const pie = p.estado === 'aplicada' ? '<p class="cl-hecho">✓ Aplicada</p>'
+      : p.estado === 'descartada' ? '<p class="cl-hecho">Descartada</p>'
+      : '<div class="fila-botones"><button type="button" class="cta" data-cl-aplicar="' + clave + '">Aplicar</button>' +
+        '<button type="button" class="boton" data-cl-descartar="' + clave + '">Descartar</button></div>';
+    return '<div class="tarjeta cl-propuesta ' + esc(p.estado) + '"><h3>' + esc(titulo) + '</h3>' +
+      '<ul class="cl-cambios">' + cambios + '</ul>' +
+      (p.motivo ? '<p class="nota">' + esc(p.motivo) + '</p>' : '') + pie + '</div>';
+  }
+
+  function pintarAsistente() {
+    const aj = estado.ajustes || {};
+    $('#cl-objetivo-texto').textContent = aj.objetivo_entreno ||
+      'Sin decir todavía. Dímelo (por ejemplo «hipertrofia; vengo de fuerza») y afino los consejos.';
+    const mensajes = (estado.asistente || []).slice();
+    if (enviandoAsistente) mensajes.push({ id: enviandoAsistente.id, rol: 'yo', texto: enviandoAsistente.texto },
+                                         { id: '', rol: 'pensando', texto: 'Pensando… suele tardar unos segundos.' });
+    $('#cl-vacio').hidden = mensajes.length > 0;
+    $('#cl-mensajes').innerHTML = mensajes.map(m =>
+      '<li class="cl-mensaje ' + esc(m.rol) + '"><p class="cl-burbuja">' + esc(m.texto) + '</p>' +
+      (m.propuestas || []).map((p, i) => htmlPropuesta(m, p, i)).join('') + '</li>').join('');
+    const b = $('#cl-enviar');
+    b.disabled = !!enviandoAsistente;
+    b.textContent = enviandoAsistente ? 'Pensando…' : 'Enviar';
+  }
+
+  /* Lo que vuelve se añade a lo guardado del servidor (y al teléfono): así se
+     ve al momento y sigue ahí sin red. */
+  async function recibirMensajes(nuevos) {
+    if (!servidor) return;
+    const ids = new Set(nuevos.map(m => m.id));
+    servidor.asistente = (servidor.asistente || []).filter(m => !ids.has(m.id)).concat(nuevos);
+    try { await A.escribir('estado', servidor); } catch (e) { /* sin almacenamiento */ }
+    recomponer();
+  }
+
+  const enviarAlAsistente = unaVez('asistente', 1500, async () => {
+    alDia();
+    const caja = $('#cl-texto');
+    const texto = caja.value.trim();
+    if (!texto) { estadoAsistente('Escribe (o dicta) algo para Claude.'); return false; }
+    if (enviandoAsistente) return false;
+    if (!enLinea) {
+      estadoAsistente('Sin conexión: hablar con Claude necesita red. Tu mensaje se queda aquí escrito; envíalo cuando vuelva la señal.');
+      return false;
+    }
+    // Lo mismo que falló se reenvía con el mismo id: si sí llegó, el
+    // servidor devuelve la respuesta guardada en vez de preguntar otra vez.
+    const id = ultimoSinRespuesta && ultimoSinRespuesta.texto === texto ? ultimoSinRespuesta.id : uid();
+    enviandoAsistente = { id, texto };
+    ultimoSinRespuesta = { id, texto };
+    estadoAsistente('');
+    pintarAsistente();
+    bajarAlFinal();
+    const ahora = new Date();
+    const r = await pedir('/api/asistente/mensajes', { method: 'POST', body: formulario({
+      id, texto, fecha: estado.hoy,
+      hora: String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0') }) }, TOPE_ESTIMAR);
+    notarPuerta(r);
+    enviandoAsistente = null;
+    if (r.status === 200 && r.cuerpo && r.cuerpo.respuesta) {
+      ultimoSinRespuesta = null;
+      caja.value = '';
+      try { localStorage.removeItem(BORRADOR_CLAUDE); } catch (e) { /* nada */ }
+      await recibirMensajes([r.cuerpo.pregunta, r.cuerpo.respuesta]);
+    } else {
+      estadoAsistente(r.status ? motivo(r) + '. Tu mensaje sigue aquí: vuelve a enviarlo.'
+        : 'Se cortó la conexión. Tu mensaje sigue aquí: vuelve a enviarlo.');
+    }
+    pintar();
+    bajarAlFinal();
+    return true;
+  });
+
+  function propuestaDe(clave) {
+    const [mid, i] = String(clave).split('|');
+    const m = (estado.asistente || []).find(x => x.id === mid);
+    const p = m && (m.propuestas || [])[Number(i)];
+    return p ? { mid, indice: Number(i), p } : null;
+  }
+
+  function aplicarPropuesta(clave) {
+    return unaVez('propuesta:' + clave, 1500, async () => {
+      alDia();
+      const x = propuestaDe(clave);
+      if (!x || x.p.estado !== 'pendiente') return false;
+      const p = x.p;
+      let hecho;
+      if (p.tipo === 'comida') {
+        await operar('comida.crear', N.comidaDePropuesta(p));
+        hecho = '«' + p.descripcion + '» apuntada · ' + N.miles(p.kcal) + ' kcal';
+      } else if (p.tipo === 'rutina') {
+        if (p.rutina_id && !(estado.rutinas || []).some(r => r.id === p.rutina_id)) {
+          avisar('Esa rutina ya no existe'); return false;
+        }
+        await operar(p.rutina_id ? 'rutina.editar' : 'rutina.crear',
+                     { id: p.rutina_id || p.nueva_id, nombre: p.nombre, maquinas: p.maquinas });
+        hecho = 'Rutina «' + p.nombre + '» guardada';
+      } else if (p.tipo === 'maquina') {
+        if (!estado.maquinas.some(m => m.id === p.maquina_id)) { avisar('Esa máquina ya no está'); return false; }
+        await operar('maquina.editar', Object.assign({ id: p.maquina_id }, p.cambios));
+        hecho = '«' + p.nombre + '» cambiada';
+      } else {
+        return false;
+      }
+      await operar('asistente.propuesta', { id: x.mid, indice: x.indice, estado: 'aplicada' });
+      vibrar(25);
+      avisar(hecho);
+      return true;
+    })();
+  }
+
+  function descartarPropuesta(clave) {
+    const x = propuestaDe(clave);
+    if (!x || x.p.estado !== 'pendiente') return;
+    operar('asistente.propuesta', { id: x.mid, indice: x.indice, estado: 'descartada' });
+  }
+
   // ── Arranque ───────────────────────────────────────────────────────────────
 
   async function arrancar() {
     enlazar();
     let guardada = 'gym';
     try { guardada = localStorage.getItem('vista') || 'gym'; } catch (e) { /* nada */ }
-    cambiarVista(['gym', 'comida', 'progreso', 'ajustes'].indexOf(guardada) >= 0 ? guardada : 'gym');
+    cambiarVista(['gym', 'comida', 'progreso', 'claude', 'ajustes'].indexOf(guardada) >= 0 ? guardada : 'gym');
+    try { $('#cl-texto').value = localStorage.getItem(BORRADOR_CLAUDE) || ''; } catch (e) { /* nada */ }
     try { servidor = (await A.leer('estado')) || null; } catch (e) { servidor = null; }
     try { cola = await A.cola(); } catch (e) { cola = []; }
     rutinaActiva = leerRutinaActiva();

@@ -17,7 +17,8 @@ def historial(con, hoy: str, dias: int = DIAS) -> list[dict]:
     días con algo registrado.
 
     Mismas reglas que el resto: las comidas sin estimar se cuentan pero no
-    suman, y el cardio son minutos, no series."""
+    suman, el cardio son minutos, no series, y el calentamiento no es una
+    serie de trabajo."""
     comidas = db.filas(con.execute(
         """SELECT fecha, COUNT(*) AS comidas, SUM(kcal IS NULL) AS pendientes,
                   COALESCE(SUM(kcal), 0) AS kcal, COALESCE(SUM(COALESCE(kcal_min, kcal)), 0) AS kcal_min,
@@ -27,7 +28,8 @@ def historial(con, hoy: str, dias: int = DIAS) -> list[dict]:
            FROM comidas WHERE fecha > date(?, ?) AND fecha < ? GROUP BY fecha""",
         (hoy, f"-{dias} day", hoy)))
     series = db.filas(con.execute(
-        """SELECT fecha, COALESCE(SUM(minutos IS NULL), 0) AS series, COALESCE(SUM(minutos), 0) AS cardio_min,
+        """SELECT fecha, COALESCE(SUM(minutos IS NULL AND calentamiento = 0), 0) AS series,
+                  COALESCE(SUM(minutos), 0) AS cardio_min,
                   COUNT(DISTINCT maquina_id) AS maquinas
            FROM series WHERE fecha > date(?, ?) AND fecha < ? GROUP BY fecha""",
         (hoy, f"-{dias} day", hoy)))

@@ -18,8 +18,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import (__version__, ajustes, catalogo, colores, comida, complementos, config, copia, db, estimador,
-               fotos, gym, historial, plan, platillos, puerta, rutinas)
+from . import (__version__, ajustes, asistente, catalogo, colores, comida, complementos, config, copia, db,
+               estimador, fotos, gym, historial, plan, platillos, puerta, rutinas)
 from .entrada import fecha as validar_fecha
 
 log = logging.getLogger("registro_gym")
@@ -210,15 +210,18 @@ app.include_router(complementos.router)
 app.include_router(colores.router)
 app.include_router(catalogo.router)
 app.include_router(plan.router)
+app.include_router(asistente.router)
 
 
 # ── Lo que el teléfono pide al abrir ─────────────────────────────────────────
 
 def _semana(con, hoy: str) -> dict:
     # El cardio cuenta como día de gimnasio pero no como series: 30 minutos de
-    # bici no son «una serie» y sumarlos inflaría la cifra.
+    # bici no son «una serie» y sumarlos inflaría la cifra. El calentamiento,
+    # tampoco: no es trabajo.
     sesiones, n_series, cardio_min = con.execute(
-        """SELECT COUNT(DISTINCT s.fecha), COALESCE(SUM(s.minutos IS NULL), 0), COALESCE(SUM(s.minutos), 0)
+        """SELECT COUNT(DISTINCT s.fecha), COALESCE(SUM(s.minutos IS NULL AND s.calentamiento = 0), 0),
+                  COALESCE(SUM(s.minutos), 0)
            FROM series s WHERE s.fecha > date(?, '-7 day') AND s.fecha <= ?""", (hoy, hoy)).fetchone()
     dias = db.filas(con.execute(
         """SELECT fecha, SUM(kcal) AS kcal FROM comidas WHERE kcal IS NOT NULL
@@ -253,6 +256,7 @@ def estado(hoy: str | None = None):
             "colores": colores.para_el_telefono(),
             "plan": plan.activo(con),
             "planes": plan.todos(con),
+            "asistente": asistente.ultimos(con),
             "version": __version__,
         }
 
@@ -282,7 +286,7 @@ def exportar():
     with db.conexion() as con:
         datos = {tabla: db.filas(con.execute(f"SELECT * FROM {tabla}"))
                  for tabla in ("maquinas", "series", "comidas", "ajustes", "rutinas", "platillos", "complementos",
-                              "planes", "plan_comidas", "plan_opciones")}
+                              "planes", "plan_comidas", "plan_opciones", "asistente_mensajes")}
     datos["version"] = __version__
     return JSONResponse(datos, headers={
         "Content-Disposition": f'attachment; filename="registro-gym-{date.today().isoformat()}.json"'})

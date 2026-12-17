@@ -34,6 +34,7 @@
   <symbol id="i-estrella" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></symbol>
   <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
   <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-charla" viewBox="0 0 24 24"><path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -172,7 +173,34 @@
     <ul id="progreso-lista" class="lista-maquinas"></ul>
   </section>
 
-  <!-- ── Ajustes ─────────────────────────────────────────────────────── -->
+  <!-- ── Claude: el asistente ─────────────────────────────────────────────
+       Contesta y propone; nada cambia hasta que se toca «Aplicar» (asistente.py). -->
+  <section id="vista-claude" class="vista" data-titulo="Claude" hidden>
+    <div class="tarjeta cl-objetivo">
+      <div class="cl-objetivo-fila">
+        <p class="nota"><b>Para qué entrenas</b><br><span id="cl-objetivo-texto"></span></p>
+        <button type="button" class="enlace" id="cl-objetivo-cambiar">Cambiar</button>
+      </div>
+      <form id="cl-objetivo-form" hidden>
+        <textarea id="cl-objetivo" rows="2" maxlength="300" placeholder="Hipertrofia; vengo de meses entrenando fuerza"></textarea>
+        <button type="submit" class="cta">Guardar</button>
+      </form>
+    </div>
+    <div id="cl-vacio" class="vacio">
+      <p><b>Pregúntame lo que quieras del gimnasio.</b></p>
+      <p>«Optimiza mi rutina de pierna», «¿cuánto descanso aquí?», «¿cómo hago el remo para hipertrofia?» o «comí dos tacos de pastor y un refresco». Conozco tus máquinas, tus rutinas y tus pesos.</p>
+      <p class="nota">Yo sólo propongo: cada cambio lo aplicas tú con un botón.</p>
+    </div>
+    <ol id="cl-mensajes" class="cl-mensajes" aria-live="polite"></ol>
+    <form id="cl-form" class="tarjeta cl-form" autocomplete="off">
+      <textarea id="cl-texto" rows="3" maxlength="2000" enterkeyhint="send" aria-label="Mensaje para Claude"
+        placeholder="Escribe o dicta con el micrófono de tu teclado…"></textarea>
+      <p id="cl-estado" class="nota" hidden></p>
+      <button type="submit" class="cta grande" id="cl-enviar">Enviar</button>
+    </form>
+  </section>
+
+  <section id="vista-ajustes" ───────────────────────────────────────────────────── -->
   <section id="vista-ajustes" class="vista" data-titulo="Ajustes" hidden>
     <form id="objetivos" class="tarjeta">
       <h2 class="seccion-tarjeta">Objetivo diario</h2>
@@ -253,6 +281,7 @@
   <button type="button" class="pestana activa" data-vista="gym"><svg class="ico"><use href="#i-pesa"/></svg>Gym</button>
   <button type="button" class="pestana" data-vista="comida"><svg class="ico"><use href="#i-plato"/></svg>Comida</button>
   <button type="button" class="pestana" data-vista="progreso"><svg class="ico"><use href="#i-grafica"/></svg>Progreso</button>
+  <button type="button" class="pestana" data-vista="claude"><svg class="ico"><use href="#i-charla"/></svg>Claude</button>
   <button type="button" class="pestana" data-vista="ajustes"><svg class="ico"><use href="#i-ajustes"/></svg>Ajustes</button>
 </nav>
 
@@ -268,6 +297,9 @@
     <button type="button" class="icono-boton" data-cerrar aria-label="Cerrar"><svg class="ico"><use href="#i-cerrar"/></svg></button>
   </div>
   <div id="s-ultima" class="ultima"></div>
+  <!-- Antes de las series de trabajo: el calentamiento sugerido (Nucleo.calentamientos). -->
+  <div id="s-calentar" class="ultima calentar" hidden></div>
+  <p id="s-como" class="nota como" hidden></p>
   <div id="s-fuerza" class="pasos">
   <div class="paso">
     <span class="paso-etq" id="s-peso-etq">Peso</span>
@@ -334,6 +366,20 @@
     <div class="rejilla-2">
       <label class="campo"><span id="m-incremento-etq">Cada toque de ±</span><input name="incremento" inputmode="decimal"></label>
       <label class="campo" id="m-descanso">Descanso (s)<input name="descanso" inputmode="numeric" placeholder="el general"></label>
+    </div>
+    <div id="m-como">
+      <div class="campo">Tipo de ejercicio
+        <div class="chips segmentado" id="m-tipos">
+          <button type="button" class="chip" data-tipo="">Sin indicar</button>
+          <button type="button" class="chip" data-tipo="compuesto">Compuesto</button>
+          <button type="button" class="chip" data-tipo="aislamiento">Aislamiento</button>
+        </div>
+        <span class="nota" id="m-tipo-nota"></span>
+      </div>
+      <div class="rejilla-2">
+        <label class="campo">Ritmo (baja-pausa-sube)<input name="tempo" inputmode="numeric" maxlength="8" placeholder="3-1-1"></label>
+        <label class="campo">Series de calentamiento<input name="calentamientos" inputmode="numeric" maxlength="1" placeholder="automático"></label>
+      </div>
     </div>
     <label class="campo">Notas<textarea name="notas" rows="2" maxlength="200" placeholder="Asiento en 4, agarre abierto"></textarea></label>
     <div class="campo">Foto

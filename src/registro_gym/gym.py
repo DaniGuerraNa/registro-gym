@@ -27,6 +27,44 @@ router = APIRouter()
 # En el cardio (caminadora, bici, elíptica) el «incremento» son minutos.
 INCREMENTO_POR_UNIDAD = {"kg": 2.5, "lb": 5.0, "placa": 1.0, "corporal": 2.5, "cardio": 5.0}
 
+# Compuesto: varias articulaciones y mucho peso (prensa, press, remo); pide
+# más descanso para rendir en la serie siguiente. Aislamiento: una sola
+# (curl, extensión). Lo usa el descanso sugerido del teléfono.
+TIPOS = ("compuesto", "aislamiento")
+MAX_CALENTAMIENTOS = 3
+
+# «3-1-1»: bajada, pausa y subida, en segundos. Sólo tres cifras: es lo que el
+# teléfono sabe explicar y sumar (el tiempo de una serie).
+_TEMPO = re.compile(r"^(\d{1,2})-(\d{1,2})-(\d{1,2})$")
+
+
+def leer_tempo(valor) -> str | None:
+    """El ritmo limpio («3-1-1») o None si viene vacío. Lo que no tiene esa
+    forma, o pide más de 20 s por fase, no es un ritmo: se rechaza."""
+    texto = re.sub(r"\s+", "", str(valor or "")).replace("–", "-").replace("/", "-")
+    if not texto:
+        return None
+    m = _TEMPO.match(texto)
+    if not m or any(int(x) > 20 for x in m.groups()):
+        raise ValueError(f"«{valor}» no es un ritmo como 3-1-1 (bajada-pausa-subida, en segundos)")
+    return "-".join(str(int(x)) for x in m.groups())
+
+
+def leer_tipo(valor) -> str | None:
+    if valor in (None, ""):
+        return None
+    if valor not in TIPOS:
+        raise ValueError("el tipo es compuesto o aislamiento")
+    return valor
+
+
+def leer_calentamientos(valor) -> int | None:
+    if valor in (None, ""):
+        return None
+    n = _numero(valor, entero=True, tope=MAX_CALENTAMIENTOS)
+    return n
+
+
 # Cada foto es una llamada al modelo de hasta un minuto y medio: elegir sin
 # querer el carrete entero no puede convertirse en una hora de espera.
 MAX_FOTOS_LOTE = 10
@@ -212,6 +250,15 @@ def _campos_maquina(d: dict, *, nueva: bool) -> dict:
             campos[clave] = _numero(d[clave], entero=entero)
     if "archivada" in d:
         campos["archivada"] = 1 if d["archivada"] else 0
+    try:
+        if "tempo" in d:
+            campos["tempo"] = leer_tempo(d["tempo"])
+        if "tipo" in d:
+            campos["tipo"] = leer_tipo(d["tipo"])
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if "calentamientos" in d:
+        campos["calentamientos"] = leer_calentamientos(d["calentamientos"])
     return campos
 
 
@@ -347,11 +394,13 @@ def api_crear_serie(datos: str = Form("{}")):
             if not reps:
                 raise HTTPException(400, "faltan las repeticiones")
             minutos = distancia = kcal = None
+        # En el cardio no hay calentamiento que apartar: son minutos.
+        calentamiento = 1 if d.get("calentamiento") and maquina["unidad"] != "cardio" else 0
         con.execute(
-            "INSERT INTO series (id, maquina_id, fecha, hecha, peso, reps, notas, creada, minutos, distancia, kcal) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO series (id, maquina_id, fecha, hecha, peso, reps, notas, creada, minutos, distancia, kcal, "
+            "calentamiento) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (sid, mid, _fecha(d.get("fecha")), str(d.get("hecha") or db.ahora())[:40],
-             peso, reps, str(d.get("notas") or "")[:200], db.ahora(), minutos, distancia, kcal))
+             peso, reps, str(d.get("notas") or "")[:200], db.ahora(), minutos, distancia, kcal, calentamiento))
         return dict(con.execute("SELECT * FROM series WHERE id = ?", (sid,)).fetchone())
 
 
@@ -391,6 +440,9 @@ def api_editar_serie(sid: str, datos: str = Form("{}")):
                         (_numero(d["distancia"], tope=1000) or None, sid))
         if "kcal" in d:
             con.execute("UPDATE series SET kcal = ? WHERE id = ?", (_numero(d["kcal"], tope=10000) or None, sid))
+        if "calentamiento" in d:
+            con.execute("UPDATE series SET calentamiento = ? WHERE id = ? AND minutos IS NULL",
+                        (1 if d["calentamiento"] else 0, sid))
         return dict(con.execute("SELECT * FROM series WHERE id = ?", (sid,)).fetchone())
 
 
@@ -412,13 +464,18 @@ def rm_estimado(peso: float, reps: int) -> float:
 
 
 def maquinas_con_contexto(con, hoy: str) -> list[dict]:
-    """Cada máquina con lo de la última vez (antes de hoy) y sus marcas."""
+    """Cada máquina con lo de la última vez (antes de hoy) y sus marcas.
+
+    Sin las series de calentamiento: «la última vez» es lo que se trabajó, y
+    lo que se propone sale de ahí; 30 kg × 10 antes de 60 kg no es la marca
+    de nadie."""
     maquinas = db.filas(con.execute(
         "SELECT * FROM maquinas WHERE archivada = 0 ORDER BY grupo, nombre COLLATE NOCASE"))
     ultimas = db.filas(con.execute(
         """SELECT s.maquina_id, s.fecha, s.peso, s.reps, s.minutos, s.distancia, s.kcal FROM series s
-           JOIN (SELECT maquina_id, MAX(fecha) AS fecha FROM series WHERE fecha < ?
+           JOIN (SELECT maquina_id, MAX(fecha) AS fecha FROM series WHERE fecha < ? AND calentamiento = 0
                  GROUP BY maquina_id) u ON u.maquina_id = s.maquina_id AND u.fecha = s.fecha
+           WHERE s.calentamiento = 0
            ORDER BY s.hecha, s.creada""", (hoy,)))
     por_maquina: dict[str, dict] = {}
     for f in ultimas:
@@ -429,7 +486,8 @@ def maquinas_con_contexto(con, hoy: str) -> list[dict]:
         u["series"].append(s)
     marcas: dict[str, dict] = {}
     for f in db.filas(con.execute(
-            "SELECT maquina_id, peso, reps, fecha, minutos, distancia FROM series WHERE fecha < ?", (hoy,))):
+            "SELECT maquina_id, peso, reps, fecha, minutos, distancia FROM series WHERE fecha < ? AND calentamiento = 0",
+            (hoy,))):
         m = marcas.setdefault(f["maquina_id"], {"peso_max": 0.0, "rm_max": 0.0, "sesiones": set(),
                                                 "minutos_max": None, "distancia_max": None})
         m["peso_max"] = max(m["peso_max"], f["peso"])
@@ -460,9 +518,10 @@ def api_historial(mid: str):
         maquina = con.execute("SELECT * FROM maquinas WHERE id = ?", (mid,)).fetchone()
         if not maquina:
             raise HTTPException(404, "esa máquina no existe")
+        # El progreso es de las series de trabajo: el calentamiento no entra.
         series = db.filas(con.execute(
             "SELECT id, fecha, hecha, peso, reps, minutos, distancia, kcal FROM series "
-            "WHERE maquina_id = ? ORDER BY fecha, hecha", (mid,)))
+            "WHERE maquina_id = ? AND calentamiento = 0 ORDER BY fecha, hecha", (mid,)))
     return historial(dict(maquina), series)
 
 
